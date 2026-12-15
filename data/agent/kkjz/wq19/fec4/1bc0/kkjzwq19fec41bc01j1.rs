@@ -298,7 +298,7 @@ if claim.is_empty() {
     return err("entry.claim must not be empty".to_string());
 }
 entry.put_string("claim", &claim);
-for k in ["detail", "tags", "confidence"] {
+for k in ["detail", "tags", "confidence", "parent"] {
     if entry.has(k) && entry.try_get_string(k).is_err() {
         return err(format!("entry.{} must be a string", k));
     }
@@ -422,6 +422,31 @@ if entry.has("source") {
 
 // ── the target domain ───────────────────────────────────────────────────
 let ctlid = lookup_ctl_id(&lib, &domain);
+// kb.plan is a WORK BOARD, not a memory domain. A plan entry is ACTIONABLE
+// WORK-INTENT created by a human or agent.plan.add_item - never a memory
+// deposit. The archivist's sweep kept filing session-observations and
+// just-fixed-bug reports here (observed live 2026-10-21), polluting the board
+// and, via adjudicate, clobbering lifecycle/step_log. Route facts to a
+// reference domain or the month bucket.
+//
+// The gate is INTENT, not the destination (owner, 2026-10): admit only a
+// GENUINE TODO - one that came in through the todo front-door and is marked
+// `work:true` by agent.plan.add_item. Insights/sweep deposits carry no such
+// flag, so they are still refused here. This keeps the archivist from adding
+// insights as tasks while un-breaking agent.plan.add_item, which the blunt
+// domain check had been rejecting along with the sweep.
+let is_plan = lib == "kb" && domain == "plan";
+let is_genuine_todo = entry.try_get_boolean("work").unwrap_or(false);
+if is_plan && !is_genuine_todo {
+    return err("kb.plan is a work board, not a memory domain - file facts into a reference domain (platform-api/workflow/frontend) or the month bucket. New plan items are created by a human or agent.plan.add_item (which marks them work:true), not by memory deposit.".to_string());
+}
+if is_plan {
+    // kb.plan is per-item records now (agent.plan.store), not this
+    // control's memory facet: file the todo there.
+    return crate::agent::plan::compat::file_new(&entry);
+    // Genuine todo admitted. The `work:true` marker is accurate board metadata
+    // (this IS a work item) and self-describing, so it rides the entry.
+}
 let store = DataStore::new();
 if !store.exists(&lib, &ctlid) {
     return err(format!("Domain control '{}' not found in library '{}'", domain, lib));
@@ -517,38 +542,34 @@ let mut label = format!("memory: {}", claim);
 if label.chars().count() > 72 {
     label = label.chars().take(69).collect::<String>() + "...";
 }
-let jid = format!("{}_patches", ctlid);
-let mut jrec;
-let mut jdata;
-let mut jlist;
-if store.exists(&lib, &jid) {
-    jrec = store.get_data(&lib, &jid);
-    jdata = jrec.get_object("data");
-    jlist = if jdata.has("list") { jdata.get_array("list") } else { DataArray::new() };
-} else {
-    jrec = DataObject::new();
-    jrec.put_string("id", &jid);
-    jrec.put_string("username", "system");
-    jrec.put_array("readers", DataArray::new());
-    jrec.put_array("writers", DataArray::new());
-    jdata = DataObject::new();
-    jlist = DataArray::new();
-}
-let patch_id = format!("p{}", jlist.len() + 1);
+// Patch history is instance-local and dev.code.patch_journal owns its
+// storage: hand it the entry, never touch a journal record directly.
 let mut jentry = DataObject::new();
-jentry.put_string("patch_id", &patch_id);
 jentry.put_string("author", &author);
 jentry.put_string("facet", "memory");
 jentry.put_string("cmd", "");
 jentry.put_string("old", &old_source);
 jentry.put_string("new", &new_source);
-jentry.put_int("time", time());
 jentry.put_string("label", &label);
-jlist.push_object(jentry);
-jdata.put_array("list", jlist);
-jrec.put_object("data", jdata);
-jrec.put_int("time", time());
-store.set_data(&lib, &jid, jrec);
+let mut jargs = DataObject::new();
+jargs.put_string("op", "append");
+jargs.put_string("lib", &lib);
+jargs.put_string("ctl", &ctlid);
+jargs.put_string("to_lib", "");
+jargs.put_object("entry", jentry);
+jargs.put_int("limit", 0);
+jargs.put_boolean("dry_run", false);
+jargs.put_string("nn_sessionid", "");
+let jres = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+    flowlang::command::Command::lookup("dev", "code", "patch_journal").execute(jargs)
+}));
+let patch_id = match jres {
+    Ok(Ok(r)) => {
+        let r = if r.has("a") { r.get_object("a") } else { r };
+        r.try_get_string("patch_id").unwrap_or_default()
+    },
+    _ => String::new(),
+};
 
 let mut o = DataObject::new();
 o.put_string("status", "ok");
