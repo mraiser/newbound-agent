@@ -246,6 +246,8 @@
           <div data-when="CUSTOM">
             <label class="fld"><span>Command <span class="k">LLM_CTL</span></span><input class="mono" data-key="LLM_CTL" data-req placeholder="lib:ctl:cmd"><small>Any command taking (messages, tools) or (prompt, system_prompt).</small></label>
           </div>
+          <div class="sw"><div><strong>Add context for what you have open</strong><p>When you chat from an editor, the agent also gets a short summary of the open item from Atlas: what it calls and what calls it, related parts, its docs and recent changes. Adds up to about 1,500 tokens to a message. Needs Atlas; no AI is used to make the summary.</p><span class="k">FOCUS_CONTEXT · atlas.atlas.context_text</span></div>
+            <span class="tg"><input type="checkbox" data-key="FOCUS_CONTEXT" data-on="on" data-off="off" aria-label="Add context for what you have open"><span></span></span></div>
           <div class="note" data-keynote></div>
           <div class="note err" data-provider-err></div>
           <div class="timing">Changes apply to the next model call.</div>

@@ -261,6 +261,7 @@ Development app
 
 - `AGENT-44` The `agent-askrow` plugin adds an ask row to the Development app's session drawer, with **context** checkboxes and **tools ▸**. Confirmations reset with each question.
 - `AGENT-45` The `agent-describebtn` plugin adds **generate ▸**, which drafts a command's description.
+- `AGENT-53` With **Mind** → **Conversation** → **Add context for what you have open** on, a question from the ask row also carries a short summary of the open item from Atlas: what it calls and what calls it, related parts, its docs and recent changes. It's off by default, adds up to about 1,500 tokens, and needs Atlas. No AI makes the summary.
 
 ## Your data
 

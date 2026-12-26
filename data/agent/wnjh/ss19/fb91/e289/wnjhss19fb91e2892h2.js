@@ -69,6 +69,7 @@ var readyP = new Promise(function (res) { me.ready = res; }).then(async () => {
     for (const s of rows || []) v[s.key] = String(s.value ?? "").trim() || String(s.default ?? "");
     return v;
   };
+  let focusTrail = [];   // focuses whose context pack this chat already holds (agentloop.focusPack)
   // the provider and a hash of the settings that decide who answers
   // (FNV-1a: the values are compared, never stored)
   const convoSig = (vals) => {
@@ -2159,7 +2160,10 @@ async function init(host) {
           m.content += " (image no longer attached)";
         }
       }
-      const ctx = agent.contextBlock(viewctx.snapshot());
+      const snap = viewctx.snapshot();
+      let ctx = agent.contextBlock(snap);
+      const pack = await agent.focusPack(snap, focusTrail, { onlyNew: true }).catch(() => "");
+      if (pack) ctx = (ctx ? ctx + "\n\n" : "") + pack;
       const userMsg = { role: "user", content: message };
       if (images.length) userMsg.images = images;
       if (ctx) {
@@ -2649,9 +2653,10 @@ async function init(host) {
     MODEL_MIX: "Training mix", MODEL_GATE: "Evaluation gate", MODEL_TRAIN_INTERVAL: "Training interval", USER_LORA: "Personality adapter",
     SALIENCE_STEER: "Steer by salience", SALIENCE_BANDS: "Salience bands", NANOCHAT_TRAIN_ARGS: "Base training arguments",
     NANOCHAT_REPO: "nanochat repository", NANOCHAT_DIST: "nanochat distribution",
+    FOCUS_CONTEXT: "Add context for what you have open",
   };
   const mSectionOf = (k) =>
-    k === "LLM" || k.startsWith("LLM_") || /^(VLLM|OPENAI|ANTHROPIC|GEMINI|OLLAMA|CLAUDE_CODE)_/.test(k) ? "conversation"
+    k === "LLM" || k.startsWith("LLM_") || /^(VLLM|OPENAI|ANTHROPIC|GEMINI|OLLAMA|CLAUDE_CODE)_/.test(k) || k === "FOCUS_CONTEXT" ? "conversation"
     : ["@drive", "MAX_PLAN_STEPS", "PLAN_STEPS_PER_HOUR", "PLAN_AUTONOMY"].includes(k) ? "activity"
     : ["SALIENCE", "MODEL_TRAIN", "USER_GATE"].includes(k) ? "learning" : "advanced";
   const M_SECTIONS = [
@@ -2683,6 +2688,7 @@ async function init(host) {
   const mGateMode = (s) => (/(^|,)mode=([^,]*)/.exec(s || "") || [])[2] || "manual";
   const mWithGateMode = (s, m) => /(^|,)mode=/.test(s) ? s.replace(/(^|,)mode=[^,]*/, `$1mode=${m}`) : `mode=${m},${s}`;
   const M_TAKES = (k) => (mSet[k] && mSet[k].t) || (k === "@drive" ? "immediately"
+    : k === "FOCUS_CONTEXT" ? "your next chat message"
     : /^(OPENAI|ANTHROPIC|GEMINI|OLLAMA|LLM_REMOTE|CLAUDE_CODE)/.test(k) ? "next frontier call"
     : /PLAN/.test(k) ? "as the plan worker next reads it" : "when its command next reads it");
   const mCmdOf = (k) => k === "@drive" ? "agent.executive.set_drive"
@@ -2696,6 +2702,7 @@ async function init(host) {
       return o ? o.textContent : (v || "VLLM (default)");
     }
     if (k === "@drive") return v + " acts/hr";
+    if (k === "FOCUS_CONTEXT") return v.toLowerCase() === "on" ? "on" : "off";
     if (k === "PLAN_STEPS_PER_HOUR" && (!v || v === "0")) return "no cap";
     if (v === "") return mSet[k] && mSet[k].d ? `default (${mSet[k].d})` : "not set";
     return v.length > 64 ? v.slice(0, 64) + "…" : v;
