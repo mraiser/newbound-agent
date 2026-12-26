@@ -403,6 +403,7 @@ me.ready = async function () {
     return { messages, activity };
   }
 
+  let focusTrail = [];   // focuses packed in this notebook (agentloop.focusPack)
   async function ask() {
     const message = askInput.value.trim();
     if (!message) return;
@@ -416,6 +417,8 @@ me.ready = async function () {
     try {
       const included = viewctx.snapshot().filter((p) => ctxChecked.get(p.key) ?? true);
       let ctxMsg = loop.contextBlock(included);
+      const pack = await loop.focusPack(included, focusTrail).catch(() => "");
+      if (pack) ctxMsg += (ctxMsg ? "\n\n" : "") + pack;
       if (activity.length) {
         // The first live run drew a confident wrong conclusion from a
         // truncated result — the header now says so up front.
