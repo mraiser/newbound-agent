@@ -192,6 +192,40 @@ function contextBlock(included) {
   return out;
 }
 
+/** Atlas's context pack for what the user has open - the FOCUS_CONTEXT
+    agent setting, off by default. `included` is the view-context snapshot
+    the turn already sends; its lib / ctl / cmdname fields name the focus.
+    `trail` is the caller's own list of focuses already packed, newest
+    first: updated here, and the earlier ones go in as the pack's story
+    (stack). With onlyNew, a focus already at the head of the trail
+    answers "" - for a conversation that keeps its earlier [CONTEXT]
+    messages. Procedure, not a model: atlas.context_text ranks the store's
+    own links (what it calls and what calls it, related parts, docs,
+    recent changes) into at most FOCUS_BUDGET characters. Switch off,
+    nothing open, or no Atlas: "" and the turn goes out as before. */
+const FOCUS_BUDGET = 6000;   // characters, about 1,500 tokens
+async function focusPack(included, trail, { onlyNew = false } = {}) {
+  const s = await agentCall("model", "get_settings", {});
+  const row = (s?.status === "ok" ? (s.data?.settings ?? []) : []).find((r) => r.key === "FOCUS_CONTEXT");
+  if (String(row?.value || row?.default || "").trim().toLowerCase() !== "on") return "";
+  const f = {};
+  for (const p of included ?? []) Object.assign(f, p.fields);
+  const lib = String(f.lib ?? "").trim(), ctl = String(f.ctl ?? "").trim();
+  const cmd = String(f.cmdname ?? "").trim();
+  if (!lib) return "";
+  const focus = !ctl ? lib : cmd ? `${lib}.${ctl}.${cmd}` : `${lib}.${ctl}`;
+  if (onlyNew && trail[0] === focus) return "";
+  const stack = trail.filter((a) => a !== focus).slice(0, 5).join(",");
+  const r = await invokeP("atlas", "atlas", "context_text",
+    { focus, stack, budget: FOCUS_BUDGET, audience: "technical", nn_sessionid: "" });
+  // a String command answers {status, msg}
+  const md = r?.status === "ok" ? String(r.msg ?? r.data ?? "").trim() : "";
+  if (!md || md.startsWith("error:")) return "";
+  const rest = trail.filter((a) => a !== focus);
+  trail.splice(0, trail.length, focus, ...rest.slice(0, 5));
+  return md;
+}
+
 const clamp = (s, n = 2000) =>
   s.length <= n ? s : s.slice(0, n) + `\n…[${s.length - n} chars clipped]`;
 
@@ -499,5 +533,5 @@ async function chatTurn({ messages, tools, execTool, onRound, venue = "", entity
   return "(stopped: the agent used its whole tool budget without a final answer)";
 }
 
-  Object.assign(me, { listTools, chatLlm, describeCommand, logTurn, errorHint, MAX_ROUNDS, SYSTEM_PROMPT, corePrompt, TOOLS_PROMPT, contextBlock, clamp, toolDefs, DEFAULT_TOOLS, META_TOOL_DEFS, gateFor, schemaComplaints, searchCatalog, parseToolName, chatTurn });
+  Object.assign(me, { listTools, chatLlm, describeCommand, logTurn, errorHint, MAX_ROUNDS, SYSTEM_PROMPT, corePrompt, TOOLS_PROMPT, contextBlock, focusPack, clamp, toolDefs, DEFAULT_TOOLS, META_TOOL_DEFS, gateFor, schemaComplaints, searchCatalog, parseToolName, chatTurn });
 };
