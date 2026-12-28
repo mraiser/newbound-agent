@@ -222,8 +222,14 @@ if target.is_empty() {
 // ===================================================================
 // URL MODE: explicit url -> throwaway-profile CLI shot (logged-out).
 // ===================================================================
-if target.contains('\'') {
-    return errobj("url may not contain a single quote");
+// Only real web pages: http(s), no whitespace or control characters.
+{
+    let lower = target.to_ascii_lowercase();
+    let scheme_ok = lower.starts_with("http://") || lower.starts_with("https://");
+    let clean = !target.chars().any(|c| c.is_whitespace() || c.is_control());
+    if !scheme_ok || !clean || target.len() > 8192 {
+        return errobj("refused: the url must be an http:// or https:// address with no spaces or control characters");
+    }
 }
 let profdir = absolutize(&format!("tmp/noobscape-shot-{}", time()));
 if std::fs::create_dir_all(&profdir).is_err() {
@@ -231,23 +237,50 @@ if std::fs::create_dir_all(&profdir).is_err() {
 }
 // NOOBSCAPE_DIR points the mechanism's file-watcher at the empty throwaway
 // dir so a leftover live-channel QUIT can't force-quit the screenshot browser.
-let line = format!(
-    "NOOBSCAPE_DIR='{}' MOZ_DISABLE_JEMALLOC=1 MOZ_DISABLE_CONTENT_SANDBOX=1 LIBGL_ALWAYS_SOFTWARE=1 timeout 90 '{}' --headless --no-remote --profile '{}' --window-size={},{} --screenshot '{}' '{}'",
-    profdir, bin, profdir, w, h, abs, target
-);
-let run = Command::new("bash").arg("-c").arg(&line).output();
+// Launch firefox directly, never through a shell: the url, the
+// output path and the settings reach it as single argv entries. The
+// 90-second limit `timeout 90` used to give is kept here in Rust.
+let spawned = Command::new(&bin)
+    .arg("--headless").arg("--no-remote").arg("--profile").arg(&profdir)
+    .arg(format!("--window-size={},{}", w, h))
+    .arg("--screenshot").arg(&abs).arg(&target)
+    .env("NOOBSCAPE_DIR", &profdir)
+    .env("MOZ_DISABLE_JEMALLOC", "1")
+    .env("MOZ_DISABLE_CONTENT_SANDBOX", "1")
+    .env("LIBGL_ALWAYS_SOFTWARE", "1")
+    .stdin(std::process::Stdio::null())
+    .stdout(std::process::Stdio::null())
+    .stderr(std::process::Stdio::piped())
+    .spawn();
+let run: Result<(Option<i32>, Vec<u8>), std::io::Error> = spawned.map(|mut child| {
+    // Drain stderr on its own thread so a chatty firefox can't block on a full pipe.
+    let mut se = child.stderr.take();
+    let reader = std::thread::spawn(move || {
+        let mut b = Vec::new();
+        if let Some(s) = se.as_mut() { let _ = std::io::Read::read_to_end(s, &mut b); }
+        b
+    });
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(90);
+    loop {
+        match child.try_wait() { Ok(Some(_)) | Err(_) => break, Ok(None) => {} }
+        if std::time::Instant::now() >= deadline { let _ = child.kill(); break; }
+        std::thread::sleep(std::time::Duration::from_millis(200));
+    }
+    let code = child.wait().ok().and_then(|s| s.code());
+    (code, reader.join().unwrap_or_default())
+});
 let _ = std::fs::remove_dir_all(&profdir);
 
 let mut o = DataObject::new();
 match run {
     Err(e) => return errobj(&format!("spawn failed: {}", e)),
-    Ok(out) => {
+    Ok((code, stderr)) => {
         let bytes = std::fs::metadata(&abs).map(|m| m.len()).unwrap_or(0);
         if bytes == 0 {
             let _ = std::fs::remove_file(&abs);
-            let err = String::from_utf8_lossy(&out.stderr);
+            let err = String::from_utf8_lossy(&stderr);
             let tail: String = err.chars().rev().take(400).collect::<String>().chars().rev().collect();
-            return errobj(&format!("no screenshot produced (exit {:?}): {}", out.status.code(), tail.trim()));
+            return errobj(&format!("no screenshot produced (exit {:?}): {}", code, tail.trim()));
         }
         o.put_string("status", "ok");
         o.put_string("mode", "url");
