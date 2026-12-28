@@ -22,6 +22,21 @@ fn errobj(m: &str) -> DataObject {
     o
 }
 
+// Only real web pages: http(s), no whitespace or control
+// characters. Anything else (file:, javascript:, a value that would read
+// as a command-line flag) is refused before anything runs.
+{
+    let lower = url.to_ascii_lowercase();
+    let scheme_ok = lower.starts_with("http://") || lower.starts_with("https://");
+    let clean = !url.chars().any(|c| c.is_whitespace() || c.is_control());
+    if !scheme_ok || !clean || url.len() > 8192 {
+        let mut o = DataObject::new();
+        o.put_string("status", "err");
+        o.put_string("msg", "refused: the url must be an http:// or https:// address with no spaces or control characters");
+        return o;
+    }
+}
+
 let dir = prop("NOOBSCAPE_DIR", "/noobscape");
 let dir = dir.trim_end_matches('/').to_string();
 let bin = prop("NOOBSCAPE_BIN", "/noobscape/bin/firefox");
@@ -45,18 +60,16 @@ let _ = std::fs::remove_file(format!("{}/bind.id", dir));
 let _ = std::fs::write(format!("{}/bind.url", dir), &url);
 let _ = std::fs::write(format!("{}/inject.js", dir), "//NOOBSCAPE\nseed\nvoid 0");
 
-// Build the launch line. `exec` replaces bash so the child pid is firefox.
-let headless = if display.is_empty() { "-headless" } else { "" };
-let disp = if display.is_empty() { String::new() } else { format!("DISPLAY='{}' ", display) };
-// Assignments must precede `exec` (a builtin): `exec VAR=1 cmd` makes
-// bash try to execute the file "VAR=1" and die with 127.
-let line = format!(
-    "{}NOOBSCAPE_DIR='{}' MOZ_DISABLE_JEMALLOC=1 MOZ_DISABLE_CONTENT_SANDBOX=1 LIBGL_ALWAYS_SOFTWARE=1 exec '{}' {} --no-remote -profile '{}/profile' '{}'",
-    disp, dir, bin, headless, dir, url
-);
-
-let mut cmd = Command::new("bash");
-cmd.arg("-c").arg(&line);
+// Launch firefox directly, never through a shell: the url and
+// every setting reach it as single argv entries, so a quote or $(...) in
+// a link is just text. The spawned pid is firefox itself, as before.
+let mut cmd = Command::new(&bin);
+if display.is_empty() { cmd.arg("-headless"); } else { cmd.env("DISPLAY", &display); }
+cmd.arg("--no-remote").arg("-profile").arg(format!("{}/profile", dir)).arg(&url);
+cmd.env("NOOBSCAPE_DIR", &dir)
+    .env("MOZ_DISABLE_JEMALLOC", "1")
+    .env("MOZ_DISABLE_CONTENT_SANDBOX", "1")
+    .env("LIBGL_ALWAYS_SOFTWARE", "1");
 // The child must be wait()ed or the exited firefox lingers as a zombie
 // of this host and /proc/<pid> keeps answering liveness probes.
 let pid = match cmd.spawn() {

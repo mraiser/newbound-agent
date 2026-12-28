@@ -34,6 +34,17 @@ if !allowed.contains(&stage.as_str()) {
 
 let workspace = prop("NOOBSCAPE_WORKSPACE", "/newbound/runtime/agent/noobscape-build");
 let version   = prop("NOOBSCAPE_VERSION", "128.0esr");
+// NOOBSCAPE_VERSION names a Firefox release (128.0esr, 128.5.1esr) and
+// nothing else: it becomes part of a download url and a source path.
+let version_ok = {
+    let core = version.strip_suffix("esr").unwrap_or(&version);
+    let parts: Vec<&str> = core.split('.').collect();
+    (parts.len() == 2 || parts.len() == 3)
+        && parts.iter().all(|p| !p.is_empty() && p.len() <= 6 && p.chars().all(|c| c.is_ascii_digit()))
+};
+if !version_ok {
+    return err(format!("NOOBSCAPE_VERSION {:?} is not a Firefox version like 128.0esr", version));
+}
 
 // patch is our Rust anchored patcher, run inline.
 if stage == "patch" {
@@ -89,19 +100,18 @@ let logerr = match log.try_clone() { Ok(f) => f, Err(e) => return err(format!("l
 // apply_patch command — build.sh's own patch stage only applies patches/.
 // Chain it between deps and build via `newbound exec`, and gate the build
 // on the mechanism marker actually being present in the source.
+// The script text is fixed; every value reaches it as a positional
+// argument, never spliced into the text, so a value holding a quote or
+// $(...) cannot run anything.
+//   $1 workspace  $2 firefox version  $3 stage (allow-listed above)
+//   $4 newbound root  $5 newbound exe  $6 nsDocShell.cpp path
+let exe = std::env::current_exe().map(|p| p.display().to_string()).unwrap_or_else(|_| "newbound".to_string());
+let root = std::env::current_dir().map(|p| p.display().to_string()).unwrap_or_else(|_| ".".to_string());
+let cpp = format!("{}/work/firefox-{}/docshell/base/nsDocShell.cpp", workspace, version);
 let script = if launch == "all" {
-    let exe = std::env::current_exe().map(|p| p.display().to_string()).unwrap_or_else(|_| "newbound".to_string());
-    let root = std::env::current_dir().map(|p| p.display().to_string()).unwrap_or_else(|_| ".".to_string());
-    let cpp = format!("{}/work/firefox-{}/docshell/base/nsDocShell.cpp", workspace, version);
-    format!(
-        "cd '{ws}' && FIREFOX_VERSION='{v}' WORKDIR='{ws}/work' stdbuf -oL -eL ./build.sh download extract patch deps && (cd '{root}' && '{exe}' exec agent browser_builder apply_patch '{{}}') && grep -q NoobscapeStartWatcher '{cpp}' && cd '{ws}' && FIREFOX_VERSION='{v}' WORKDIR='{ws}/work' stdbuf -oL -eL ./build.sh build; echo \"===NOOBSCAPE_STAGE_EXIT $?===\"",
-        ws = workspace, v = version, root = root, exe = exe, cpp = cpp
-    )
+    r#"cd -- "$1" && FIREFOX_VERSION="$2" WORKDIR="$1/work" stdbuf -oL -eL ./build.sh download extract patch deps && (cd -- "$4" && "$5" exec agent browser_builder apply_patch '{}') && grep -q NoobscapeStartWatcher -- "$6" && cd -- "$1" && FIREFOX_VERSION="$2" WORKDIR="$1/work" stdbuf -oL -eL ./build.sh build; echo "===NOOBSCAPE_STAGE_EXIT $?===""#
 } else {
-    format!(
-        "cd '{ws}' && FIREFOX_VERSION='{v}' WORKDIR='{ws}/work' stdbuf -oL -eL ./build.sh {stage}; echo \"===NOOBSCAPE_STAGE_EXIT $?===\"",
-        ws = workspace, v = version, stage = launch
-    )
+    r#"cd -- "$1" && FIREFOX_VERSION="$2" WORKDIR="$1/work" stdbuf -oL -eL ./build.sh "$3"; echo "===NOOBSCAPE_STAGE_EXIT $?===""#
 };
 // The newbound server runs with an EMPTY environment (no PATH at all), and we
 // don't env_clear here — so the child inherits that empty env and the bare
@@ -118,7 +128,8 @@ for e in std::fs::read_dir("/nix/store").into_iter().flatten().flatten() {
     }
 }
 let tool_path = format!("{}/usr/bin:/bin:/usr/local/bin:/run/current-system/sw/bin", seed_path);
-let child = Command::new("setsid").arg("bash").arg("-c").arg(&script)
+let child = Command::new("setsid").arg("bash").arg("-c").arg(script)
+    .arg("bash").arg(&workspace).arg(&version).arg(&launch).arg(&root).arg(&exe).arg(&cpp)
     .env("PATH", &tool_path)
     .stdin(Stdio::null()).stdout(Stdio::from(log)).stderr(Stdio::from(logerr))
     .spawn();

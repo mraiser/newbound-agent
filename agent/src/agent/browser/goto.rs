@@ -41,6 +41,21 @@ fn rebind(url: String) -> DataObject {
     crate::agent::browser::open::open(url)
 }
 
+// Only real web pages: http(s), no whitespace or control
+// characters. Anything else (file:, javascript:, a value that would read
+// as a command-line flag) is refused before anything runs.
+{
+    let lower = url.to_ascii_lowercase();
+    let scheme_ok = lower.starts_with("http://") || lower.starts_with("https://");
+    let clean = !url.chars().any(|c| c.is_whitespace() || c.is_control());
+    if !scheme_ok || !clean || url.len() > 8192 {
+        let mut o = DataObject::new();
+        o.put_string("status", "err");
+        o.put_string("msg", "refused: the url must be an http:// or https:// address with no spaces or control characters");
+        return o;
+    }
+}
+
 let dir = prop("NOOBSCAPE_DIR", "/noobscape");
 let dir = dir.trim_end_matches('/').to_string();
 
