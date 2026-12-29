@@ -41,8 +41,14 @@ Canon for the platform: `newbound_core`, the static-rooted libraries
 (`app`, `dev`, `peer`, `security`, `flow`), flowlang/ndata as crates.
 
 **The push rule, as amended by the owner (2026-08-09):** on the owner's
-own sessions and repos, work lands as **branches** — and **nothing merges
-to master without his express permission**. (The old absolute
+own sessions and repos, work lands on a working branch, never directly on
+master — and **nothing merges to master without his express permission**.
+**Amended again (2026-12-29): that branch is the checkout's CURRENT branch.**
+A session never creates a branch, a clone, or a worktree to hold a change;
+the owner only sees what is on the current branch of the repos registered
+in `dev.git`. At most the session warns him that the branch holds unrelated
+changes. Disposable copies are for running mutating tests only — the commits
+go on the current branch of the live checkout. (The old absolute
 never-push-to-`mraiser/*` rule remains in force for Alex's sessions.)
 A brand-new repo's *initial* push is the one exception: there is no
 master to protect yet.
@@ -150,7 +156,9 @@ promotion, real peers, and GPU measurements.
 **and** the regenerated crate src together (the compile step produces both;
 committing them together is the drift guard). Commit messages name the
 touched `lib.ctl` pairs. The owner pulls `newbound-agent` (agent-side work)
-or a short-lived mirror branch (platform-side work).
+or the platform checkout (platform-side work) — in both cases on the
+checkout's current branch (§1, the push rule), never on a branch made for
+the change.
 
 ---
 

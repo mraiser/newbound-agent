@@ -7,16 +7,24 @@ a `mraiser/newbound` checkout via symlinks. The full process is
 
 ## Hard rules
 
-- **Branches always; nothing merges to master without the owner's
-  express permission** (his rule, 2026-08-09). Applies to this repo and
-  the platform repo alike.
+- **Work on the checkout's current branch** (the owner's rule,
+  2026-12-29). Never create a branch, a clone, or a worktree to hold a
+  change: the owner only sees what is on the current branch of the
+  repos registered in `dev.git`. At most, warn him that the branch holds
+  unrelated changes. If the checkout is on master, stop and ask.
+  **Nothing merges to master without the owner's express permission**
+  (his rule, 2026-08-09). Applies to this repo and the platform repo
+  alike.
 - **Writes go through platform commands, never through the store's
   files.** `data/*` is a content-addressed store; edit it via the
   `dev.code` commands over MCP. Reading files is fine.
 - **Every declared param must be passed** on every command call — there
   are no optional parameters.
-- **Mutating experiments run against a disposable copy**
-  (`tools/scratch-instance.md`), never a live instance.
+- **Mutating or destructive tests run against a disposable copy**
+  (`tools/scratch-instance.md`), never a live instance. The disposable
+  is for running the test only: the change itself is made and committed
+  on the current branch of the live checkout, and is not done until it
+  is there.
 - **No production code in `scratch`**, and nothing under `data/scratch/`,
   `scratch/`, or `runtime/` is ever committed (skeleton excepted,
   already handled by overlay.sh's skip-worktree).
@@ -62,7 +70,7 @@ a `mraiser/newbound` checkout via symlinks. The full process is
   the brain's subject-bearing claims onto the shipped manuals —
   publishing warns about anything you leave behind, but never promotes
   on its own.
-- Commit **manuals + regenerated crate src together**, on a branch, and
+- Commit **manuals + regenerated crate src together**, on the current branch, and
   push — in whichever repos the touched libraries live. The brain
   (`data/kb/`) never rides a commit; refresh `docs/kb-seed.json` via
   `seed_export` only when doctrine/process-grade material changed, and
