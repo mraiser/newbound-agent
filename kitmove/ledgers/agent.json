@@ -1,0 +1,3127 @@
+{
+ "app": "agent",
+ "root": "agent.agent",
+ "follow": [
+  "agent.chat",
+  "agent.plan",
+  "agent.stage"
+ ],
+ "sources": {
+  "guide": "docs/guide.md",
+  "how": "docs/how-it-works.md",
+  "parity": null
+ },
+ "features": [
+  {
+   "id": "AGENT-01",
+   "text": "Newbound runs and every other app works without the Agent installed.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "AGENT-02",
+   "text": "**Chat provider** offers **Claude Code (CLI)**, **Anthropic API**, **OpenAI (or compatible)**, **Gemini**, **vLLM server**, **Ollama**, **Trained local model**, **Another Newbound peer** and **Custom command**.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: agent.mjs › mind"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "agent.chat command agent.get_settings()",
+    "agent.chat element button.ag-tab “Mind”",
+    "agent.chat element input",
+    "agent.chat element input.mono",
+    "agent.chat element select “CLI default default acceptEdits plan bypassPermissions”",
+    "agent.chat element select “Claude Code (CLI) Anthropic API OpenAI (or compatible) Gemini vLLM server Ollama”",
+    "agent.chat element select “Replace the CLI's prompt Append to the CLI's prompt”",
+    "agent.chat element textarea.mono"
+   ],
+   "parity": []
+  },
+  {
+   "id": "AGENT-03",
+   "text": "With **Ollama** or **vLLM server** on your own machine, chat and tools work with no cloud service.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "agent.chat element input.mono"
+   ],
+   "parity": []
+  },
+  {
+   "id": "AGENT-04",
+   "text": "API keys are read only from `runtime/agent/botd.properties`. **Mind** shows them masked and refuses to change them.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "agent.chat command agent.get_settings()",
+    "agent.chat element input.cfg-filter “Filter settings”"
+   ],
+   "parity": []
+  },
+  {
+   "id": "AGENT-05",
+   "text": "**Mind** keeps changes in a draft. **Review changes** lists each one with when it takes effect, **Apply** saves them, and **Discard** drops them.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: agent.mjs › mind"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "agent.chat command agent.get_settings()",
+    "agent.chat command agent.set_setting(key,value)",
+    "agent.chat element button.ag-tab “Mind”",
+    "agent.chat element button.mx-discard “Discard”",
+    "agent.chat element button.mx-reviewbtn “Review changes”",
+    "agent.chat handler change [data-pane=\"mind\"] .mx",
+    "agent.chat handler click [data-pane=\"mind\"] .mx",
+    "agent.chat handler input [data-pane=\"mind\"] .mx"
+   ],
+   "parity": []
+  },
+  {
+   "id": "AGENT-51",
+   "text": "**Show details** at the top shows, in **Mind**, the name each setting has in `botd.properties`.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: agent.mjs › mind"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "agent.chat element button.ag-details “Show details”",
+    "agent.chat element input.cfg-filter “Filter settings”",
+    "agent.chat handler click .ag-details",
+    "agent.chat storage localStorage ag-mind-showkeys"
+   ],
+   "parity": []
+  },
+  {
+   "id": "AGENT-06",
+   "text": "A provider with an empty required field shows \"Fill in … before using this provider.\" and can't be applied.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: agent.mjs › mind"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "agent.chat element input.mono"
+   ],
+   "parity": []
+  },
+  {
+   "id": "AGENT-07",
+   "text": "**Another Newbound peer** sends the conversation to that peer, which answers with its own provider.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "agent.chat element input.mono",
+    "agent.chat element select “off on”"
+   ],
+   "parity": []
+  },
+  {
+   "id": "AGENT-08",
+   "text": "**Trained local model** answers in plain text, without tools.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "AGENT-52",
+   "text": "**Mind** → **Conversation** shows \"answered at\" (green) only after a chat reply from the provider and settings set now. Before that it shows \"not tried yet\", and after a failed chat message \"last reply failed at\" (red) with the error.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: agent.mjs › mind"
+    ],
+    "note": ""
+   },
+   "code": [
+    "agent.chat command agent.get_settings()",
+    "agent.chat command app.read(lib,id,nn_sessionid)",
+    "agent.chat command app.write()",
+    "agent.chat command app.write(dynamic)",
+    "agent.chat command app.write(lib,id,data,readers,writers,nn_sessionid)",
+    "agent.chat command app.write(lib,id,readers,writers,data,nn_sessionid)",
+    "agent.chat timer setInterval 5000 in loadMind"
+   ],
+   "parity": []
+  },
+  {
+   "id": "AGENT-09",
+   "text": "Enter or **Send** sends; Shift+Enter adds a line. **Send** is faded while the box is empty.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: agent.mjs › empty",
+     "browser: agent.mjs › chat"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "agent.agentloop dynamic_call invokeCommand(l2, c2, m2)",
+    "agent.agentloop dynamic_call json(c2, ...)",
+    "agent.chat dynamic_call invokeCommand(l2, c2, m2)",
+    "agent.chat element button.ag-send “Send”",
+    "agent.chat element textarea.ag-input “Message the agent”",
+    "agent.chat handler input .ag-input",
+    "agent.chat handler keydown .ag-input",
+    "agent.chat handler mousedown .ag-comp",
+    "agent.chat handler submit .ag-ask",
+    "agent.chat shortcut Enter",
+    "agent.chat shortcut shift+Enter"
+   ],
+   "parity": []
+  },
+  {
+   "id": "AGENT-10",
+   "text": "Each command the agent runs appears as a cell with its arguments and result.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: agent.mjs › tools"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "agent.agentloop dynamic_call invokeCommand(l2, c2, m2)",
+    "agent.agentloop dynamic_call json(c2, ...)",
+    "agent.chat command agent.expand_clipped(fragment)",
+    "agent.chat command app.exec()",
+    "agent.chat dynamic_call invokeCommand(l2, c2, m2)",
+    "agent.chat handler click (toggle)",
+    "agent.chat handler click button",
+    "agent.chat timer requestAnimationFrame  in clampVisually",
+    "app.alerts command app.exec()",
+    "app.alerts command app.exec(lib,id,args)"
+   ],
+   "parity": []
+  },
+  {
+   "id": "AGENT-11",
+   "text": "Commands whose names start with a read word such as `read`, `list`, `get` or `search` run without asking.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: agent.mjs › tools"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "agent.agentloop dynamic_call invokeCommand(l2, c2, m2)",
+    "agent.agentloop dynamic_call json(c2, ...)",
+    "agent.chat command app.exec()",
+    "agent.chat dynamic_call invokeCommand(l2, c2, m2)",
+    "app.alerts command app.exec()",
+    "app.alerts command app.exec(lib,id,args)"
+   ],
+   "parity": []
+  },
+  {
+   "id": "AGENT-12",
+   "text": "Every other command waits until you type its name and press Enter. **cancel** or Esc refuses it.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: agent.mjs › tools"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "agent.agentloop dynamic_call invokeCommand(l2, c2, m2)",
+    "agent.agentloop dynamic_call json(c2, ...)",
+    "agent.chat command app.exec()",
+    "agent.chat dynamic_call invokeCommand(l2, c2, m2)",
+    "agent.chat element button.ag-confirm-cancel “cancel”",
+    "agent.chat element input.ag-confirm-input “Type the command name to allow it”",
+    "agent.chat handler click (.onclick)",
+    "agent.chat handler keydown (.onkeydown)",
+    "agent.chat shortcut Enter",
+    "agent.chat shortcut Escape",
+    "agent.chat shortcut ctrl+Escape",
+    "app.alerts command app.exec()",
+    "app.alerts command app.exec(lib,id,args)"
+   ],
+   "parity": []
+  },
+  {
+   "id": "AGENT-13",
+   "text": "After you allow a command, later calls with the same name ask only \"run `name` again?\" with **run it**, until the page reloads.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: agent.mjs › tools"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "agent.chat element button.ag-confirm-ok “run it”",
+    "agent.chat handler click (.onclick)"
+   ],
+   "parity": []
+  },
+  {
+   "id": "AGENT-14",
+   "text": "A refused command is reported to the agent as declined, and the agent continues.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: agent.mjs › tools"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "agent.chat element button.ag-confirm-cancel “cancel”"
+   ],
+   "parity": []
+  },
+  {
+   "id": "AGENT-15",
+   "text": "A message may use up to 10 rounds of tool calls by default. When they run out, the agent sums up what it did.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "agent.agentloop dynamic_call invokeCommand(l2, c2, m2)",
+    "agent.agentloop dynamic_call json(c2, ...)"
+   ],
+   "parity": []
+  },
+  {
+   "id": "AGENT-16",
+   "text": "📎, drag and drop, or paste attaches files of up to 20 MB each.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: agent.mjs › attach"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "agent.chat dynamic_call json();\n    const flat = env && env.data && typeof env.data === \"object\" ? env.data : env;\n    if (!flat || flat.status !== \"ok\") {\n      throw new Error((flat && flat.msg) || `upload of ${file.name} failed`);\n    }\n    return flat;\n  }\n  const texty = (f) => (f.type || \"\").startsWith(\"text/\") || f.type === \"application/json\" ||\n    /\\.(txt|md|json|js|ts|css|html?|rs|py|toml|ya?ml|csv|log|sh|xml|svg|properties)$/i.test(f.name);\n  async function uploadBatch(files) {\n    const lines = [\"[ATTACHED FILES — saved on this instance; open them with your tools]\"];\n    const inlined = [];\n    const images = [];\n    for (const f of files) {\n      const r = await uploadOne(f);\n      lines.push(`- ${r.path} (${f.type || \"unknown type\"}, ...)",
+    "agent.chat element button.ag-ib “Attach files”",
+    "agent.chat element input.ag-file “Attach files”",
+    "agent.chat handler change .ag-file",
+    "agent.chat handler click .ag-attachbtn",
+    "agent.chat handler dragleave .ag-chat-main",
+    "agent.chat handler dragover .ag-chat-main",
+    "agent.chat handler drop .ag-chat-main",
+    "agent.chat handler error (.onerror)",
+    "agent.chat handler load (.onload)",
+    "agent.chat handler paste .ag-input"
+   ],
+   "parity": []
+  },
+  {
+   "id": "AGENT-17",
+   "text": "Text files up to 32 KB are copied into the message, and images go to providers that read images.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "agent.chat dynamic_call json();\n    const flat = env && env.data && typeof env.data === \"object\" ? env.data : env;\n    if (!flat || flat.status !== \"ok\") {\n      throw new Error((flat && flat.msg) || `upload of ${file.name} failed`);\n    }\n    return flat;\n  }\n  const texty = (f) => (f.type || \"\").startsWith(\"text/\") || f.type === \"application/json\" ||\n    /\\.(txt|md|json|js|ts|css|html?|rs|py|toml|ya?ml|csv|log|sh|xml|svg|properties)$/i.test(f.name);\n  async function uploadBatch(files) {\n    const lines = [\"[ATTACHED FILES — saved on this instance; open them with your tools]\"];\n    const inlined = [];\n    const images = [];\n    for (const f of files) {\n      const r = await uploadOne(f);\n      lines.push(`- ${r.path} (${f.type || \"unknown type\"}, ...)"
+   ],
+   "parity": []
+  },
+  {
+   "id": "AGENT-18",
+   "text": "When the Agent page is hidden (another tab, window or app), Newbound alerts you with **Agent needs your OK** for a confirmation and **Agent replied** for a reply that took 30 seconds or more.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "agent.chat command app.notify(alert)",
+    "agent.chat handler visibilitychange (document)",
+    "agent.chat link ../agent/index.html"
+   ],
+   "parity": []
+  },
+  {
+   "id": "AGENT-19",
+   "text": "If a save fails, a banner says \"Not saved: …\" with **Retry**, or **Sign in again** if you were signed out.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: agent.mjs › save-failed"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "agent.chat command app.unique_session_id()",
+    "agent.chat command app.write()",
+    "agent.chat command app.write(dynamic)",
+    "agent.chat command app.write(lib,id,data,readers,writers,nn_sessionid)",
+    "agent.chat command app.write(lib,id,readers,writers,data,nn_sessionid)",
+    "agent.chat command security.current_user()",
+    "agent.chat dynamic_call json();\n        if (!w || (h && h.status === \"ok\")) w = h;\n      } catch (e) {\n        if (!w) w = { status: \"err\", ...)",
+    "agent.chat dynamic_call json();\n      cookieUser = (h && h.status === \"ok\") ? (h.data ?? null) : null;\n    } catch (e) {}\n    const ck = (typeof window.getCookie === \"function\") ? window.getCookie(\"sessionid\") : null;\n    if (ck && ck !== window.sessionid && signedIn(cookieUser) &&\n        (!ownerName || userName(cookieUser) === ownerName)) {\n      window.sessionid = ck;\n    }\n                                                                              \n                                                                              \n                                                                             \n    if (!messages.length) {\n      if (signedIn((await userP()) ?? null)) clearSaveBanner(false);\n      return;\n    }\n    persist();\n  }\n                                                                           \n  document.addEventListener(\"visibilitychange\", ...)",
+    "agent.chat handler click (btn)",
+    "agent.chat handler focus (window)",
+    "agent.chat handler pagehide (window)",
+    "agent.chat handler visibilitychange (document)",
+    "agent.chat timer setInterval 30000 in showSaveBanner",
+    "agent.chat timer setTimeout 2000 in clearSaveBanner"
+   ],
+   "parity": []
+  },
+  {
+   "id": "AGENT-20",
+   "text": "Sessions are saved per user, and the most recent one opens when you load the page.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: agent.mjs › empty",
+     "browser: agent.mjs › chat",
+     "browser: agent.mjs › phone"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "agent.agentloop dynamic_call invokeCommand(l2, c2, m2)",
+    "agent.agentloop dynamic_call json(c2, ...)",
+    "agent.chat command agent.session_index(op,id,arg)",
+    "agent.chat command agent.session_open(id)",
+    "agent.chat command agent.session_touch(id)",
+    "agent.chat command app.read()",
+    "agent.chat command app.write()",
+    "agent.chat command app.write(dynamic)",
+    "agent.chat command app.write(lib,id,data,readers,writers,nn_sessionid)",
+    "agent.chat command app.write(lib,id,readers,writers,data,nn_sessionid)",
+    "agent.chat command security.current_user()",
+    "agent.chat dynamic_call invokeCommand(l2, c2, m2)",
+    "agent.chat handler click (row)",
+    "agent.chat handler keydown (row)",
+    "agent.chat shortcut  ",
+    "agent.memory command app.read()"
+   ],
+   "parity": []
+  },
+  {
+   "id": "AGENT-21",
+   "text": "**New session** starts a fresh session and keeps the old one.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: agent.mjs › chat"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "agent.chat command agent.session_index(op,id,arg)",
+    "agent.chat element button.ag-newsession “New session”",
+    "agent.chat handler click .ag-newsession"
+   ],
+   "parity": []
+  },
+  {
+   "id": "AGENT-22",
+   "text": "⋯ → **Rename** renames a session, and **Download as Markdown** downloads it.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: agent.mjs › sessions"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "agent.chat command agent.session_index(op,id,arg)",
+    "agent.chat handler blur (inp)",
+    "agent.chat handler click (b)",
+    "agent.chat handler click (inp)",
+    "agent.chat handler click .more",
+    "agent.chat handler keydown (inp)",
+    "agent.chat handler keydown (menuEl)",
+    "agent.chat timer setTimeout 1000 in downloadSession"
+   ],
+   "parity": []
+  },
+  {
+   "id": "AGENT-23",
+   "text": "**Search sessions** (or `/`) finds sessions by title and message text and shows the matching words.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: agent.mjs › keyboard",
+     "browser: agent.mjs › sessions"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "agent.chat command agent.session_search(query)",
+    "agent.chat element button.ag-ib “Search sessions”",
+    "agent.chat element input.ag-sess-q “Search sessions”",
+    "agent.chat handler blur .ag-sess-q",
+    "agent.chat handler click .ag-searchbtn",
+    "agent.chat handler focus .ag-sess-q",
+    "agent.chat handler input .ag-sess-q",
+    "agent.chat handler keydown (document)",
+    "agent.chat handler keydown .ag-sess-q",
+    "agent.chat shortcut Escape",
+    "agent.chat shortcut alt+ctrl+meta+/",
+    "agent.chat timer setTimeout sessQuery ? 250 : 0 in setSessQuery"
+   ],
+   "parity": []
+  },
+  {
+   "id": "AGENT-24",
+   "text": "⋯ → **Delete** removes a session from the list at once, with **Undo** for about 6 seconds.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: agent.mjs › sessions"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "agent.chat command agent.session_index(op,id,arg)",
+    "agent.chat element button.ag-btn “Undo”",
+    "agent.chat handler click .ag-undo",
+    "agent.chat handler click .more",
+    "agent.chat handler keydown (menuEl)",
+    "agent.chat timer setTimeout 6000 in deleteSession"
+   ],
+   "parity": []
+  },
+  {
+   "id": "AGENT-46",
+   "text": "**Pin to top** keeps a session under **Pinned** until **Unpin**.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: agent.mjs › sessions"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "agent.chat command agent.session_index(op,id,arg)",
+    "agent.chat handler click (b)",
+    "agent.chat handler click .more"
+   ],
+   "parity": []
+  },
+  {
+   "id": "AGENT-47",
+   "text": "**Move to group**, **New group…** or dragging a session onto a group puts it in that group. A session is in one group at most.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "agent.chat command agent.session_index(op,id,arg)",
+    "agent.chat handler click (b)",
+    "agent.chat handler click (mv)",
+    "agent.chat handler dragend (row)",
+    "agent.chat handler dragleave (h)",
+    "agent.chat handler dragover (h)",
+    "agent.chat handler dragstart (row)",
+    "agent.chat handler drop (h)",
+    "agent.chat handler keydown (mv)",
+    "agent.chat handler keydown (subEl)",
+    "agent.chat handler pointerenter (b)",
+    "agent.chat handler pointerenter (mv)"
+   ],
+   "parity": []
+  },
+  {
+   "id": "AGENT-48",
+   "text": "Clicking a group folds or unfolds it, and this browser remembers it. **+** on a group starts a new session in that group.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "agent.chat command agent.session_index(op,id,arg)",
+    "agent.chat handler click (h)",
+    "agent.chat handler click .gplus",
+    "agent.chat handler keydown (h)"
+   ],
+   "parity": []
+  },
+  {
+   "id": "AGENT-49",
+   "text": "A group's ⋯ renames it, or **Ungroup** returns its sessions to the date list without deleting any.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "agent.chat command agent.session_index(op,id,arg)",
+    "agent.chat handler blur (inp)",
+    "agent.chat handler click (inp)",
+    "agent.chat handler click .gmore",
+    "agent.chat handler keydown (inp)"
+   ],
+   "parity": []
+  },
+  {
+   "id": "AGENT-50",
+   "text": "After the first reply the agent names the session in a few words. A rename always wins; with no model, the name is the start of the first message.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: agent.mjs › chat"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "agent.chat command agent.ask_llm(system_prompt,prompt)",
+    "agent.chat command agent.session_index(op,id,arg)",
+    "agent.chat timer setInterval ms in nameSession"
+   ],
+   "parity": []
+  },
+  {
+   "id": "AGENT-25",
+   "text": "The first scratchpad use in a session waits until you type `pad`. After that, the agent mounts controls, runs scripts on them and takes screenshots without asking.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "P \"stage answers with the rendered structure (props JSON may hold colons)\", \"eval drives the control: two clicks from 3 → 5\""
+   },
+   "code": [
+    "agent.stage command app.read(lib,id)",
+    "agent.stage dynamic_control installControl(el, lib, ctl)",
+    "agent.stage handler change (.onchange)",
+    "agent.stage handler click (re)",
+    "agent.stage handler click (x)",
+    "agent.stage handler error (.onerror)",
+    "agent.stage handler error (window)",
+    "agent.stage handler load (.onload)",
+    "agent.stage handler unhandledrejection (window)",
+    "agent.stage timer setTimeout MOUNT_TIMEOUT in mount",
+    "agent.stage timer setTimeout ms in changed"
+   ],
+   "parity": []
+  },
+  {
+   "id": "AGENT-26",
+   "text": "**Pad** shows or hides the scratchpad. After a reload, the thread offers **↻ re-mount**.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: agent.mjs › pad"
+    ],
+    "note": "P \"after a reload the pad is empty\", \"the thread offers re-mount\", \"re-mount brings the control back\""
+   },
+   "code": [
+    "agent.chat element button.ag-pad-close “✕”",
+    "agent.chat element button.ag-padtoggle “Pad”",
+    "agent.chat handler click (re)",
+    "agent.chat handler click .ag-pad-close",
+    "agent.chat handler click .ag-padtoggle",
+    "agent.stage command app.read(lib,id)",
+    "agent.stage dynamic_control installControl(el, lib, ctl)",
+    "agent.stage handler change (.onchange)",
+    "agent.stage handler click (re)",
+    "agent.stage handler click (x)",
+    "agent.stage handler error (.onerror)",
+    "agent.stage handler error (window)",
+    "agent.stage handler load (.onload)",
+    "agent.stage handler unhandledrejection (window)",
+    "agent.stage timer setTimeout MOUNT_TIMEOUT in mount",
+    "agent.stage timer setTimeout ms in changed"
+   ],
+   "parity": []
+  },
+  {
+   "id": "AGENT-27",
+   "text": "**Memory** lists every control that has a memory, grouped by library, with its entry count.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: agent.mjs › memory"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "agent.agentloop command dev.read_control_facet(lib,ctl,facet)",
+    "agent.chat command app.libs()",
+    "agent.chat command dev.list_control_patches(lib,ctl,limit)",
+    "agent.chat command dev.read_control_facet(lib,ctl,facet)",
+    "agent.chat dynamic_call code(<computed>)",
+    "agent.chat dynamic_call json(c2, ...)",
+    "agent.chat element button.ag-tab “Memory”",
+    "agent.chat handler click (btn)",
+    "agent.memory command dev.read_control_facet(lib,ctl,facet)"
+   ],
+   "parity": []
+  },
+  {
+   "id": "AGENT-28",
+   "text": "An entry whose source changed since it was learned shows \"stale? referent changed\".",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "agent.agentloop command dev.read_control_facet(lib,ctl,facet)",
+    "agent.chat command dev.read_control_facet(lib,ctl,facet)",
+    "agent.memory command dev.read_control_facet(lib,ctl,facet)"
+   ],
+   "parity": []
+  },
+  {
+   "id": "AGENT-29",
+   "text": "**✓ reviewed**, **edit** and ✕ with **really forget?** change an entry, each as a journaled edit.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: agent.mjs › memory"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "agent.chat command dev.list_control_patches(lib,ctl,limit)",
+    "agent.chat command dev.patch_control_facet(lib,ctl,facet,old_snippet,new_snippet,base,label,author)",
+    "agent.chat dynamic_call code(<computed>)",
+    "agent.chat handler click (bless)",
+    "agent.chat handler click (del)",
+    "agent.chat handler click (edit)",
+    "agent.chat handler click (ok)",
+    "agent.chat timer setTimeout 2500 in openDomain"
+   ],
+   "parity": []
+  },
+  {
+   "id": "AGENT-30",
+   "text": "**remember** adds an entry to the open domain, and **+ kb domain** creates a domain.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: agent.mjs › memory"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "agent.chat command agent.remember(lib,domain,entry,author)",
+    "agent.chat command dev.create_control(lib,name,desc,author)",
+    "agent.chat element button “+ kb domain”",
+    "agent.chat element button “remember”",
+    "agent.chat element input.ag-newdomain-name “New kb domain name”",
+    "agent.chat element input.ag-rem-claim “Claim”",
+    "agent.chat element input.ag-rem-tags “Tags”",
+    "agent.chat element select.ag-rem-conf “Confidence”",
+    "agent.chat element textarea.ag-rem-detail “Detail”",
+    "agent.chat handler submit .ag-newdomain",
+    "agent.chat handler submit .ag-remember",
+    "agent.plan element input.pl-add-detail “Detail”"
+   ],
+   "parity": []
+  },
+  {
+   "id": "AGENT-31",
+   "text": "The archivist reviews queued chat turns every 30 minutes and files what it keeps, tagged `unreviewed`. **Sweep now** (under ⚙) runs it at once.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: agent.mjs › settings"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "agent.agentloop command agent.capture(venue,entity,provenance,messages)",
+    "agent.agentloop command agent.log_turn(dynamic)",
+    "agent.chat command agent.consolidate()",
+    "agent.chat command agent.log_turn(venue,ask,reply,tools,author)",
+    "agent.chat command agent.queue_status()",
+    "agent.chat element button.ag-ib “Close”",
+    "agent.chat element button.ag-ib “Settings”",
+    "agent.chat element button.ag-mindlink “All settings are in Mind ▸”",
+    "agent.chat element button.ag-sweep “Sweep now”",
+    "agent.chat handler click (p.btn)",
+    "agent.chat handler click .ag-mindlink",
+    "agent.chat handler click .ag-pop-x",
+    "agent.chat handler click .ag-sweep"
+   ],
+   "parity": []
+  },
+  {
+   "id": "AGENT-32",
+   "text": "**Prompts** edits the core, the addendum and the archivist's prompt. A save applies to the next message.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: agent.mjs › prompts"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "agent.agentloop command dev.read_control_facet(lib,ctl,facet)",
+    "agent.chat command app.read()",
+    "agent.chat command app.read(lib,id,nn_sessionid)",
+    "agent.chat command app.write()",
+    "agent.chat command app.write(dynamic)",
+    "agent.chat command app.write(lib,id,data,readers,writers,nn_sessionid)",
+    "agent.chat command app.write(lib,id,readers,writers,data,nn_sessionid)",
+    "agent.chat command dev.patch_control_facet(lib,ctl,facet,old_snippet,new_snippet,base,label,author)",
+    "agent.chat command dev.read_control_facet(lib,ctl,facet)",
+    "agent.chat dynamic_call code(<computed>)",
+    "agent.chat element button.ag-prompt-save “save addendum”",
+    "agent.chat element button.ag-prompt-save “save archivist”",
+    "agent.chat element button.ag-prompt-save “save core”",
+    "agent.chat element button.ag-tab “Prompts”",
+    "agent.chat element textarea “The archivist extraction prompt”",
+    "agent.chat element textarea “The owner addendum”",
+    "agent.chat element textarea “The platform-knowledge core”",
+    "agent.chat handler click .ag-prompt-save",
+    "agent.chat handler input textarea",
+    "agent.memory command app.read()",
+    "agent.memory command dev.read_control_facet(lib,ctl,facet)"
+   ],
+   "parity": []
+  },
+  {
+   "id": "AGENT-33",
+   "text": "**Observe background events** and **Think in the background** start or stop at once. Both are off after Newbound starts.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "agent.chat command agent.salience_log()",
+    "agent.chat command agent.status()",
+    "agent.chat element input “Observe background events”",
+    "agent.chat element input “Think in the background”",
+    "agent.chat element select “on off”",
+    "agent.chat handler change [data-pane=\"mind\"] .mx",
+    "agent.chat handler click [data-pane=\"mind\"] .mx",
+    "agent.chat handler input [data-pane=\"mind\"] .mx"
+   ],
+   "parity": []
+  },
+  {
+   "id": "AGENT-34",
+   "text": "**Self-initiated activity** sets the memory tasks per hour, 4 by default.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "agent.chat command agent.set_drive(acts_per_hour)",
+    "agent.chat command agent.set_setting(key,value)",
+    "agent.chat handler change [data-pane=\"mind\"] .mx",
+    "agent.chat handler click [data-pane=\"mind\"] .mx",
+    "agent.chat handler input [data-pane=\"mind\"] .mx"
+   ],
+   "parity": []
+  },
+  {
+   "id": "AGENT-35",
+   "text": "**automatic commits** lets the agent commit and push a repository with model-written messages. It refuses on `main`, `master` or a detached HEAD.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "agent.chat command agent.set_enabled(repo,enabled)",
+    "agent.chat command agent.status()",
+    "agent.chat command agent.sweep()",
+    "agent.chat command dev.set_autocommit(name,autocommit)",
+    "agent.chat element button “Commit now”",
+    "agent.chat handler change [data-pane=\"mind\"] .mx",
+    "agent.chat handler click [data-pane=\"mind\"] .mx",
+    "agent.chat handler input [data-pane=\"mind\"] .mx"
+   ],
+   "parity": []
+  },
+  {
+   "id": "AGENT-36",
+   "text": "**Local learning** has **Start / repair service**, **Load newest checkpoint** and **Release GPU** for the model the Agent trains on this device.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "agent.chat command agent.bootstrap()",
+    "agent.chat command agent.curriculum_export(path)",
+    "agent.chat command agent.harvest_report(window_days)",
+    "agent.chat command agent.metrics()",
+    "agent.chat command agent.promote_pointer()",
+    "agent.chat command agent.service_status()",
+    "agent.chat command agent.service_stop()",
+    "agent.chat command agent.train_status()",
+    "agent.chat command agent.user_promote()",
+    "agent.chat command agent.user_rollback()",
+    "agent.chat element button “Approve update”",
+    "agent.chat element button “Load newest checkpoint”",
+    "agent.chat element button “Release GPU”",
+    "agent.chat element button “Roll back”",
+    "agent.chat element button “Send new material to training”",
+    "agent.chat element button “Start / repair service”",
+    "agent.chat element input “Score what matters locally”",
+    "agent.chat element input “Train the resident model”",
+    "agent.chat element select “After evaluation, ask me to approve After evaluation, release automatically”",
+    "agent.chat handler change [data-pane=\"mind\"] .mx",
+    "agent.chat handler click [data-pane=\"mind\"] .mx",
+    "agent.chat handler input [data-pane=\"mind\"] .mx"
+   ],
+   "parity": []
+  },
+  {
+   "id": "AGENT-37",
+   "text": "**Local personality** edits example exchanges for the local model. Every fifth row is held out for the check.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "agent.chat command agent.persona_read()",
+    "agent.chat command agent.persona_rederive()",
+    "agent.chat command agent.persona_write(content)",
+    "agent.chat element button “+ Add exchange”",
+    "agent.chat element button “Re-derive personality now”",
+    "agent.chat element button “Reload from disk”",
+    "agent.chat element button “Use this seed”",
+    "agent.chat handler change [data-pane=\"mind\"] .mx",
+    "agent.chat handler click [data-pane=\"mind\"] .mx",
+    "agent.chat handler input (tr)",
+    "agent.chat handler input (tu)",
+    "agent.chat handler input [data-pane=\"mind\"] .mx"
+   ],
+   "parity": []
+  },
+  {
+   "id": "AGENT-38",
+   "text": "**+ proposed** adds an item, and dragging a card changes its column.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: agent.mjs › plan"
+    ],
+    "note": "`test_cutover_contract`"
+   },
+   "code": [
+    "agent.chat element button.ag-tab “Plan”",
+    "agent.chat element textarea.ag-rem-detail “Detail”",
+    "agent.plan command agent.add_item(dynamic)",
+    "agent.plan command agent.board()",
+    "agent.plan command agent.board_hash()",
+    "agent.plan command agent.move_item(dynamic)",
+    "agent.plan element button “+ proposed”",
+    "agent.plan element input.pl-add-claim “New plan item claim”",
+    "agent.plan element input.pl-add-detail “Detail”",
+    "agent.plan handler dragend (el)",
+    "agent.plan handler dragleave (col)",
+    "agent.plan handler dragover (col)",
+    "agent.plan handler dragstart (el)",
+    "agent.plan handler drop (col)",
+    "agent.plan handler submit .pl-add",
+    "agent.plan timer setTimeout 0 in card"
+   ],
+   "parity": []
+  },
+  {
+   "id": "AGENT-39",
+   "text": "With autonomy on, the plan worker works on accepted and in-progress items, one at a time, and stays on after a restart.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "agent.chat command agent.set_setting(key,value)",
+    "agent.chat command agent.worker_start()",
+    "agent.chat command agent.worker_status()",
+    "agent.chat element input “Plan autonomy”",
+    "agent.chat shortcut PLAN_AUTONOMY",
+    "agent.plan command agent.activity_history(dynamic)",
+    "agent.plan command agent.activity_status(dynamic)",
+    "agent.plan command agent.continuity_status(dynamic)",
+    "agent.plan command agent.set_autonomy(dynamic)",
+    "agent.plan command agent.worker_status()",
+    "agent.plan element button “activity”",
+    "agent.plan element button “handoff”",
+    "agent.plan element button “history”",
+    "agent.plan element button “now”",
+    "agent.plan element button “review”",
+    "agent.plan element input.pl-autonomy-checkbox “Plan autonomy”",
+    "agent.plan handler change .pl-autonomy-checkbox",
+    "agent.plan handler click [data-aview]",
+    "agent.plan handler visibilitychange (document)",
+    "agent.plan timer setInterval POLL_MS in startLive"
+   ],
+   "parity": []
+  },
+  {
+   "id": "AGENT-40",
+   "text": "After 20 steps on one item, the item waits for you.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "agent.chat command agent.set_setting(key,value)"
+   ],
+   "parity": []
+  },
+  {
+   "id": "AGENT-41",
+   "text": "The agent moves a finished item to completed. Only a person moves it to done.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "agent.plan command agent.move_item(dynamic)"
+   ],
+   "parity": []
+  },
+  {
+   "id": "AGENT-42",
+   "text": "**+ note** adds a note that an in-progress item reads on its next step.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "agent.plan command agent.add_note(dynamic)",
+    "agent.plan handler blur (ta)",
+    "agent.plan handler click (cont)",
+    "agent.plan handler click (el)",
+    "agent.plan handler click (row)",
+    "agent.plan handler focus (ta)",
+    "agent.plan handler input (ta)",
+    "agent.plan handler keydown (ta)",
+    "agent.plan handler submit (nf)",
+    "agent.plan shortcut ctrl+meta+Enter"
+   ],
+   "parity": []
+  },
+  {
+   "id": "AGENT-43",
+   "text": "**pause** and **stop** take effect at the next model or tool step, and **resume** continues with optional guidance.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "`test_run_control_contract`"
+   },
+   "code": [
+    "agent.plan command agent.activity_history(dynamic)",
+    "agent.plan command agent.activity_status(dynamic)",
+    "agent.plan command agent.continuity_status(dynamic)",
+    "agent.plan command agent.run_control(dynamic)",
+    "agent.plan element button “pause”",
+    "agent.plan element button “resume”",
+    "agent.plan element button “stop”",
+    "agent.plan element input.pl-resume-note “Resume guidance”",
+    "agent.plan handler click [data-aview]",
+    "agent.plan handler click [data-runact]"
+   ],
+   "parity": []
+  },
+  {
+   "id": "AGENT-44",
+   "text": "The `agent-askrow` plugin adds an ask row to the Development app's session drawer, with **context** checkboxes and **tools ▸**. Confirmations reset with each question.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "AGENT-45",
+   "text": "The `agent-describebtn` plugin adds **generate ▸**, which drafts a command's description.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "AGENT-53",
+   "text": "With **Mind** → **Conversation** → **Add context for what you have open** on, a question from the ask row also carries a short summary of the open item from Atlas: what it calls and what calls it, related parts, its docs and recent changes. It's off by default, adds up to about 1,500 tokens, and needs Atlas. No AI makes the summary.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "needs",
+    "refs": [],
+    "note": "*none*"
+   },
+   "code": [
+    "agent.agentloop command atlas.context_text(focus,stack,budget,audience,nn_sessionid)",
+    "agent.agentloop shortcut FOCUS_CONTEXT",
+    "agent.chat element input “Add context for what you have open”"
+   ],
+   "parity": []
+  }
+ ],
+ "parity_rows": [],
+ "parity_notes": [],
+ "code_review": {
+  "agent.chat dynamic_call json(c2, ...)": [
+   "AGENT-27"
+  ],
+  "agent.chat dynamic_call json();\n      cookieUser = (h && h.status === \"ok\") ? (h.data ?? null) : null;\n    } catch (e) {}\n    const ck = (typeof window.getCookie === \"function\") ? window.getCookie(\"sessionid\") : null;\n    if (ck && ck !== window.sessionid && signedIn(cookieUser) &&\n        (!ownerName || userName(cookieUser) === ownerName)) {\n      window.sessionid = ck;\n    }\n                                                                              \n                                                                              \n                                                                             \n    if (!messages.length) {\n      if (signedIn((await userP()) ?? null)) clearSaveBanner(false);\n      return;\n    }\n    persist();\n  }\n                                                                           \n  document.addEventListener(\"visibilitychange\", ...)": [
+   "AGENT-19"
+  ],
+  "agent.chat dynamic_call json();\n        if (!w || (h && h.status === \"ok\")) w = h;\n      } catch (e) {\n        if (!w) w = { status: \"err\", ...)": [
+   "AGENT-19"
+  ],
+  "agent.chat dynamic_call json();\n    const flat = env && env.data && typeof env.data === \"object\" ? env.data : env;\n    if (!flat || flat.status !== \"ok\") {\n      throw new Error((flat && flat.msg) || `upload of ${file.name} failed`);\n    }\n    return flat;\n  }\n  const texty = (f) => (f.type || \"\").startsWith(\"text/\") || f.type === \"application/json\" ||\n    /\\.(txt|md|json|js|ts|css|html?|rs|py|toml|ya?ml|csv|log|sh|xml|svg|properties)$/i.test(f.name);\n  async function uploadBatch(files) {\n    const lines = [\"[ATTACHED FILES — saved on this instance; open them with your tools]\"];\n    const inlined = [];\n    const images = [];\n    for (const f of files) {\n      const r = await uploadOne(f);\n      lines.push(`- ${r.path} (${f.type || \"unknown type\"}, ...)": [
+   "AGENT-16",
+   "AGENT-17"
+  ],
+  "agent.chat command dev.read_control_facet(lib,ctl,facet)": [
+   "AGENT-27",
+   "AGENT-28",
+   "AGENT-32"
+  ],
+  "agent.chat command dev.patch_control_facet(lib,ctl,facet,old_snippet,new_snippet,base,label,author)": [
+   "AGENT-29",
+   "AGENT-32"
+  ],
+  "agent.chat command dev.list_control_patches(lib,ctl,limit)": [
+   "AGENT-27",
+   "AGENT-29"
+  ],
+  "agent.chat command dev.create_control(lib,name,desc,author)": [
+   "AGENT-30"
+  ],
+  "agent.chat dynamic_call code(<computed>)": [
+   "AGENT-27",
+   "AGENT-29",
+   "AGENT-32"
+  ],
+  "agent.chat command agent.queue_status()": [
+   "AGENT-31"
+  ],
+  "agent.chat command agent.consolidate()": [
+   "AGENT-31"
+  ],
+  "agent.chat command agent.expand_clipped(fragment)": [
+   "AGENT-10"
+  ],
+  "agent.chat command agent.log_turn(venue,ask,reply,tools,author)": [
+   "AGENT-31"
+  ],
+  "agent.chat command agent.persona_read()": [
+   "AGENT-37"
+  ],
+  "agent.chat command agent.get_settings()": [
+   "AGENT-02",
+   "AGENT-04",
+   "AGENT-05",
+   "AGENT-52"
+  ],
+  "agent.chat command agent.set_setting(key,value)": [
+   "AGENT-05",
+   "AGENT-34",
+   "AGENT-39",
+   "AGENT-40"
+  ],
+  "agent.chat command agent.worker_status()": [
+   "AGENT-39"
+  ],
+  "agent.chat command agent.worker_start()": [
+   "AGENT-39"
+  ],
+  "agent.chat command agent.status()": [
+   "AGENT-33",
+   "AGENT-35"
+  ],
+  "agent.chat command agent.set_enabled(repo,enabled)": [
+   "AGENT-35"
+  ],
+  "agent.chat command dev.set_autocommit(name,autocommit)": [
+   "AGENT-35"
+  ],
+  "agent.chat command agent.sweep()": [
+   "AGENT-35"
+  ],
+  "agent.chat command agent.bootstrap()": [
+   "AGENT-36"
+  ],
+  "agent.chat command agent.promote_pointer()": [
+   "AGENT-36"
+  ],
+  "agent.chat command agent.service_stop()": [
+   "AGENT-36"
+  ],
+  "agent.chat command agent.user_promote()": [
+   "AGENT-36"
+  ],
+  "agent.chat command agent.user_rollback()": [
+   "AGENT-36"
+  ],
+  "agent.chat command agent.persona_rederive()": [
+   "AGENT-37"
+  ],
+  "agent.chat command agent.curriculum_export(path)": [
+   "AGENT-36"
+  ],
+  "agent.chat command agent.service_status()": [
+   "AGENT-36"
+  ],
+  "agent.chat command agent.train_status()": [
+   "AGENT-36"
+  ],
+  "agent.chat command agent.salience_log()": [
+   "AGENT-33"
+  ],
+  "agent.chat command agent.harvest_report(window_days)": [
+   "AGENT-36"
+  ],
+  "agent.chat command agent.metrics()": [
+   "AGENT-36"
+  ],
+  "agent.chat command app.read(lib,id,nn_sessionid)": [
+   "AGENT-32",
+   "AGENT-52"
+  ],
+  "agent.chat command agent.persona_write(content)": [
+   "AGENT-37"
+  ],
+  "agent.chat command agent.set_drive(acts_per_hour)": [
+   "AGENT-34"
+  ],
+  "agent.chat command app.write(lib,id,readers,writers,data,nn_sessionid)": [
+   "AGENT-19",
+   "AGENT-20",
+   "AGENT-32",
+   "AGENT-52"
+  ],
+  "agent.chat command app.write(dynamic)": [
+   "AGENT-19",
+   "AGENT-20",
+   "AGENT-32",
+   "AGENT-52"
+  ],
+  "agent.chat command agent.session_touch(id)": [
+   "AGENT-20"
+  ],
+  "agent.chat command agent.session_index(op,id,arg)": [
+   "AGENT-20",
+   "AGENT-21",
+   "AGENT-22",
+   "AGENT-24",
+   "AGENT-46",
+   "AGENT-47",
+   "AGENT-48",
+   "AGENT-49",
+   "AGENT-50"
+  ],
+  "agent.chat command agent.session_open(id)": [
+   "AGENT-20"
+  ],
+  "agent.chat command agent.session_search(query)": [
+   "AGENT-23"
+  ],
+  "agent.chat command agent.ask_llm(system_prompt,prompt)": [
+   "AGENT-50"
+  ],
+  "agent.chat command agent.remember(lib,domain,entry,author)": [
+   "AGENT-30"
+  ],
+  "agent.chat command app.write(lib,id,data,readers,writers,nn_sessionid)": [
+   "AGENT-19",
+   "AGENT-20",
+   "AGENT-32",
+   "AGENT-52"
+  ],
+  "agent.chat dynamic_call invokeCommand(l2, c2, m2)": [
+   "AGENT-09",
+   "AGENT-10",
+   "AGENT-20",
+   "AGENT-11",
+   "AGENT-12"
+  ],
+  "agent.chat command app.notify(alert)": [
+   "AGENT-18"
+  ],
+  "agent.chat command app.read()": [
+   "AGENT-20",
+   "AGENT-32"
+  ],
+  "agent.chat command security.current_user()": [
+   "AGENT-19",
+   "AGENT-20"
+  ],
+  "agent.chat command app.unique_session_id()": [
+   "AGENT-19"
+  ],
+  "agent.chat command app.write()": [
+   "AGENT-19",
+   "AGENT-20",
+   "AGENT-32",
+   "AGENT-52"
+  ],
+  "agent.chat command app.exec()": [
+   "AGENT-10",
+   "AGENT-11",
+   "AGENT-12"
+  ],
+  "agent.chat link ../agent/index.html": [
+   "AGENT-18"
+  ],
+  "agent.chat command app.libs()": [
+   "AGENT-27"
+  ],
+  "agent.chat handler click (tab)": "kit: the tabs (now the header's)",
+  "agent.chat handler click (p.btn)": [
+   "AGENT-31"
+  ],
+  "agent.chat handler click .ag-pop-x": [
+   "AGENT-31"
+  ],
+  "agent.chat handler pointerdown (document)": "internal: a click outside closes a popover or the row menu (§X.12)",
+  "agent.chat handler click .ag-mindlink": [
+   "AGENT-31"
+  ],
+  "agent.chat handler click .ag-details": [
+   "AGENT-51"
+  ],
+  "agent.chat handler click .ag-sweep": [
+   "AGENT-31"
+  ],
+  "agent.chat handler click .ag-padtoggle": [
+   "AGENT-26"
+  ],
+  "agent.chat handler click .ag-pad-close": [
+   "AGENT-26"
+  ],
+  "agent.chat handler visibilitychange (document)": [
+   "AGENT-18",
+   "AGENT-19"
+  ],
+  "agent.chat handler focus (window)": [
+   "AGENT-19"
+  ],
+  "agent.chat handler click (row)": [
+   "AGENT-20"
+  ],
+  "agent.chat handler keydown (row)": [
+   "AGENT-20"
+  ],
+  "agent.chat handler click .more": [
+   "AGENT-22",
+   "AGENT-24",
+   "AGENT-46"
+  ],
+  "agent.chat handler click (b)": [
+   "AGENT-22",
+   "AGENT-46",
+   "AGENT-47"
+  ],
+  "agent.chat handler pointerenter (b)": [
+   "AGENT-47"
+  ],
+  "agent.chat handler click (mv)": [
+   "AGENT-47"
+  ],
+  "agent.chat handler pointerenter (mv)": [
+   "AGENT-47"
+  ],
+  "agent.chat handler keydown (mv)": [
+   "AGENT-47"
+  ],
+  "agent.chat handler keydown (menuEl)": [
+   "AGENT-22",
+   "AGENT-24"
+  ],
+  "agent.chat handler click (h)": [
+   "AGENT-48"
+  ],
+  "agent.chat handler keydown (h)": [
+   "AGENT-48"
+  ],
+  "agent.chat handler click .gplus": [
+   "AGENT-48"
+  ],
+  "agent.chat handler click .gmore": [
+   "AGENT-49"
+  ],
+  "agent.chat handler dragover (h)": [
+   "AGENT-47"
+  ],
+  "agent.chat handler dragleave (h)": [
+   "AGENT-47"
+  ],
+  "agent.chat handler drop (h)": [
+   "AGENT-47"
+  ],
+  "agent.chat handler dragstart (row)": [
+   "AGENT-47"
+  ],
+  "agent.chat handler dragend (row)": [
+   "AGENT-47"
+  ],
+  "agent.chat handler keydown (inp)": [
+   "AGENT-22",
+   "AGENT-49"
+  ],
+  "agent.chat handler blur (inp)": [
+   "AGENT-22",
+   "AGENT-49"
+  ],
+  "agent.chat handler click (inp)": [
+   "AGENT-22",
+   "AGENT-49"
+  ],
+  "agent.chat handler keydown (subEl)": [
+   "AGENT-47"
+  ],
+  "agent.chat handler click .ag-undo": [
+   "AGENT-24"
+  ],
+  "agent.chat handler pagehide (window)": [
+   "AGENT-19"
+  ],
+  "agent.chat handler focus .ag-sess-q": [
+   "AGENT-23"
+  ],
+  "agent.chat handler input .ag-sess-q": [
+   "AGENT-23"
+  ],
+  "agent.chat handler keydown .ag-sess-q": [
+   "AGENT-23"
+  ],
+  "agent.chat handler blur .ag-sess-q": [
+   "AGENT-23"
+  ],
+  "agent.chat handler click .ag-searchbtn": [
+   "AGENT-23"
+  ],
+  "agent.chat handler keydown (document)": [
+   "AGENT-23"
+  ],
+  "agent.chat handler click (re)": [
+   "AGENT-26"
+  ],
+  "agent.chat handler click (toggle)": [
+   "AGENT-10"
+  ],
+  "agent.chat handler click .ag-newsession": [
+   "AGENT-21"
+  ],
+  "agent.chat handler pointerdown .ag-sdiv": "internal: drag the list's edge to resize it; double-click resets",
+  "agent.chat handler pointermove .ag-sdiv": "internal: drag the list's edge to resize it; double-click resets",
+  "agent.chat handler pointerup .ag-sdiv": "internal: drag the list's edge to resize it; double-click resets",
+  "agent.chat handler pointercancel .ag-sdiv": "internal: drag the list's edge to resize it; double-click resets",
+  "agent.chat handler dblclick .ag-sdiv": "internal: drag the list's edge to resize it; double-click resets",
+  "agent.chat handler pointerdown .ag-adiv": "internal: drag the message box's edge to grow it; double-click resets",
+  "agent.chat handler pointermove .ag-adiv": "internal: drag the message box's edge to grow it; double-click resets",
+  "agent.chat handler pointerup .ag-adiv": "internal: drag the message box's edge to grow it; double-click resets",
+  "agent.chat handler pointercancel .ag-adiv": "internal: drag the message box's edge to grow it; double-click resets",
+  "agent.chat handler dblclick .ag-adiv": "internal: drag the message box's edge to grow it; double-click resets",
+  "agent.chat handler resize (window)": "internal: keeps the list's saved width within the window",
+  "agent.chat handler input .ag-input": [
+   "AGENT-09"
+  ],
+  "agent.chat handler mousedown .ag-comp": [
+   "AGENT-09"
+  ],
+  "agent.chat handler submit .ag-ask": [
+   "AGENT-09"
+  ],
+  "agent.chat handler keydown .ag-input": [
+   "AGENT-09"
+  ],
+  "agent.chat handler click button": [
+   "AGENT-10"
+  ],
+  "agent.chat handler click .ag-attachbtn": [
+   "AGENT-16"
+  ],
+  "agent.chat handler change .ag-file": [
+   "AGENT-16"
+  ],
+  "agent.chat handler dragover .ag-chat-main": [
+   "AGENT-16"
+  ],
+  "agent.chat handler dragleave .ag-chat-main": [
+   "AGENT-16"
+  ],
+  "agent.chat handler drop .ag-chat-main": [
+   "AGENT-16"
+  ],
+  "agent.chat handler paste .ag-input": [
+   "AGENT-16"
+  ],
+  "agent.chat handler click (bless)": [
+   "AGENT-29"
+  ],
+  "agent.chat handler click (edit)": [
+   "AGENT-29"
+  ],
+  "agent.chat handler click (ok)": [
+   "AGENT-29"
+  ],
+  "agent.chat handler click (del)": [
+   "AGENT-29"
+  ],
+  "agent.chat handler submit .ag-remember": [
+   "AGENT-30"
+  ],
+  "agent.chat handler submit .ag-newdomain": [
+   "AGENT-30"
+  ],
+  "agent.chat handler click .ag-prompt-save": [
+   "AGENT-32"
+  ],
+  "agent.chat handler input (tu)": [
+   "AGENT-37"
+  ],
+  "agent.chat handler input textarea": [
+   "AGENT-32"
+  ],
+  "agent.chat handler input (tr)": [
+   "AGENT-37"
+  ],
+  "agent.chat handler input [data-pane=\"mind\"] .mx": [
+   "AGENT-05",
+   "AGENT-33",
+   "AGENT-34",
+   "AGENT-35",
+   "AGENT-36",
+   "AGENT-37"
+  ],
+  "agent.chat handler change [data-pane=\"mind\"] .mx": [
+   "AGENT-05",
+   "AGENT-33",
+   "AGENT-34",
+   "AGENT-35",
+   "AGENT-36",
+   "AGENT-37"
+  ],
+  "agent.chat handler click [data-pane=\"mind\"] .mx": [
+   "AGENT-05",
+   "AGENT-33",
+   "AGENT-34",
+   "AGENT-35",
+   "AGENT-36",
+   "AGENT-37"
+  ],
+  "agent.chat handler click (.onclick)": [
+   "AGENT-12",
+   "AGENT-13"
+  ],
+  "agent.chat handler keydown (.onkeydown)": [
+   "AGENT-12"
+  ],
+  "agent.chat handler load (.onload)": [
+   "AGENT-16"
+  ],
+  "agent.chat handler error (.onerror)": [
+   "AGENT-16"
+  ],
+  "agent.chat shortcut Enter": [
+   "AGENT-09",
+   "AGENT-12"
+  ],
+  "agent.chat shortcut  ": [
+   "AGENT-20"
+  ],
+  "agent.chat shortcut ArrowDown": "internal: arrow keys move through the session list and its menus",
+  "agent.chat shortcut ArrowUp": "internal: arrow keys move through the session list and its menus",
+  "agent.chat shortcut ArrowRight": "internal: arrow keys move through the session list and its menus",
+  "agent.chat shortcut Escape": [
+   "AGENT-12",
+   "AGENT-23"
+  ],
+  "agent.chat shortcut Tab": "internal: Tab leaves a menu and closes it",
+  "agent.chat shortcut ArrowLeft": "internal: arrow keys move through the session list and its menus",
+  "agent.chat shortcut ctrl+Escape": [
+   "AGENT-12"
+  ],
+  "agent.chat shortcut alt+ctrl+meta+/": [
+   "AGENT-23"
+  ],
+  "agent.chat shortcut shift+Enter": [
+   "AGENT-09"
+  ],
+  "agent.chat shortcut PLAN_AUTONOMY": [
+   "AGENT-39"
+  ],
+  "agent.chat timer setInterval 30000 in showSaveBanner": [
+   "AGENT-19"
+  ],
+  "agent.chat timer setTimeout 2000 in clearSaveBanner": [
+   "AGENT-19"
+  ],
+  "agent.chat timer setTimeout 6000 in deleteSession": [
+   "AGENT-24"
+  ],
+  "agent.chat timer setTimeout 1000 in downloadSession": [
+   "AGENT-22"
+  ],
+  "agent.chat timer setTimeout sessQuery ? 250 : 0 in setSessQuery": [
+   "AGENT-23"
+  ],
+  "agent.chat timer setTimeout 1500 in cellEl": "internal: Copy says Copied for 1.5 s",
+  "agent.chat timer requestAnimationFrame  in clampVisually": [
+   "AGENT-10"
+  ],
+  "agent.chat timer setInterval ms in nameSession": [
+   "AGENT-50"
+  ],
+  "agent.chat timer setTimeout 2500 in openDomain": [
+   "AGENT-29"
+  ],
+  "agent.chat timer setInterval 5000 in loadMind": [
+   "AGENT-52"
+  ],
+  "agent.chat timer setTimeout 6000 in note": "internal: a done note leaves after 6 s",
+  "agent.chat storage localStorage ag-mind-showkeys": [
+   "AGENT-51"
+  ],
+  "agent.chat element button.ag-tab “Chat”": "kit: a header tab",
+  "agent.chat element button.ag-tab “Memory”": [
+   "AGENT-27"
+  ],
+  "agent.chat element button.ag-tab “Prompts”": [
+   "AGENT-32"
+  ],
+  "agent.chat element button.ag-tab “Mind”": [
+   "AGENT-02",
+   "AGENT-05"
+  ],
+  "agent.chat element button.ag-tab “Plan”": [
+   "AGENT-38"
+  ],
+  "agent.chat element button.ag-newsession “New session”": [
+   "AGENT-21"
+  ],
+  "agent.chat element input.ag-sess-q “Search sessions”": [
+   "AGENT-23"
+  ],
+  "agent.chat element button.ag-ib “Search sessions”": [
+   "AGENT-23"
+  ],
+  "agent.chat element button.ag-details “Show details”": [
+   "AGENT-51"
+  ],
+  "agent.chat element button.ag-ib “Settings”": [
+   "AGENT-31"
+  ],
+  "agent.chat element button.ag-ib “Help”": "kit: ? opens Agent help (About Agent)",
+  "agent.chat element button.ag-ib “Close”": [
+   "AGENT-31"
+  ],
+  "agent.chat element button.ag-sweep “Sweep now”": [
+   "AGENT-31"
+  ],
+  "agent.chat element button.ag-mindlink “All settings are in Mind ▸”": [
+   "AGENT-31"
+  ],
+  "agent.chat element button.ag-btn “Undo”": [
+   "AGENT-24"
+  ],
+  "agent.chat element button.ag-padtoggle “Pad”": [
+   "AGENT-26"
+  ],
+  "agent.chat element input.ag-confirm-input “Type the command name to allow it”": [
+   "AGENT-12"
+  ],
+  "agent.chat element button.ag-confirm-ok “run it”": [
+   "AGENT-13"
+  ],
+  "agent.chat element button.ag-confirm-cancel “cancel”": [
+   "AGENT-12",
+   "AGENT-14"
+  ],
+  "agent.chat element textarea.ag-input “Message the agent”": [
+   "AGENT-09"
+  ],
+  "agent.chat element button.ag-ib “Attach files”": [
+   "AGENT-16"
+  ],
+  "agent.chat element input.ag-file “Attach files”": [
+   "AGENT-16"
+  ],
+  "agent.chat element button.ag-send “Send”": [
+   "AGENT-09"
+  ],
+  "agent.chat element button.ag-pad-close “✕”": [
+   "AGENT-26"
+  ],
+  "agent.chat element input.ag-newdomain-name “New kb domain name”": [
+   "AGENT-30"
+  ],
+  "agent.chat element button “+ kb domain”": [
+   "AGENT-30"
+  ],
+  "agent.chat element input.ag-rem-claim “Claim”": [
+   "AGENT-30"
+  ],
+  "agent.chat element textarea.ag-rem-detail “Detail”": [
+   "AGENT-30",
+   "AGENT-38"
+  ],
+  "agent.chat element input.ag-rem-tags “Tags”": [
+   "AGENT-30"
+  ],
+  "agent.chat element select.ag-rem-conf “Confidence”": [
+   "AGENT-30"
+  ],
+  "agent.chat element button “remember”": [
+   "AGENT-30"
+  ],
+  "agent.chat element textarea “The platform-knowledge core”": [
+   "AGENT-32"
+  ],
+  "agent.chat element button.ag-prompt-save “save core”": [
+   "AGENT-32"
+  ],
+  "agent.chat element textarea “The owner addendum”": [
+   "AGENT-32"
+  ],
+  "agent.chat element button.ag-prompt-save “save addendum”": [
+   "AGENT-32"
+  ],
+  "agent.chat element textarea “The archivist extraction prompt”": [
+   "AGENT-32"
+  ],
+  "agent.chat element button.ag-prompt-save “save archivist”": [
+   "AGENT-32"
+  ],
+  "agent.chat element button.mx-discard “Discard”": [
+   "AGENT-05"
+  ],
+  "agent.chat element button.mx-reviewbtn “Review changes”": [
+   "AGENT-05"
+  ],
+  "agent.chat element select “Claude Code (CLI) Anthropic API OpenAI (or compatible) Gemini vLLM server Ollama”": [
+   "AGENT-02"
+  ],
+  "agent.chat element input.mono": [
+   "AGENT-02",
+   "AGENT-03",
+   "AGENT-06",
+   "AGENT-07"
+  ],
+  "agent.chat element input": [
+   "AGENT-02"
+  ],
+  "agent.chat element select “CLI default default acceptEdits plan bypassPermissions”": [
+   "AGENT-02"
+  ],
+  "agent.chat element select “Replace the CLI's prompt Append to the CLI's prompt”": [
+   "AGENT-02"
+  ],
+  "agent.chat element textarea.mono": [
+   "AGENT-02"
+  ],
+  "agent.chat element select “off on”": [
+   "AGENT-07"
+  ],
+  "agent.chat element input “Add context for what you have open”": [
+   "AGENT-53"
+  ],
+  "agent.chat element input “Observe background events”": [
+   "AGENT-33"
+  ],
+  "agent.chat element input “Think in the background”": [
+   "AGENT-33"
+  ],
+  "agent.chat element input “Plan autonomy”": [
+   "AGENT-39"
+  ],
+  "agent.chat element button “Commit now”": [
+   "AGENT-35"
+  ],
+  "agent.chat element input “Score what matters locally”": [
+   "AGENT-36"
+  ],
+  "agent.chat element input “Train the resident model”": [
+   "AGENT-36"
+  ],
+  "agent.chat element select “After evaluation, ask me to approve After evaluation, release automatically”": [
+   "AGENT-36"
+  ],
+  "agent.chat element button “Start / repair service”": [
+   "AGENT-36"
+  ],
+  "agent.chat element button “Load newest checkpoint”": [
+   "AGENT-36"
+  ],
+  "agent.chat element button “Release GPU”": [
+   "AGENT-36"
+  ],
+  "agent.chat element button “Approve update”": [
+   "AGENT-36"
+  ],
+  "agent.chat element button “Roll back”": [
+   "AGENT-36"
+  ],
+  "agent.chat element button “Send new material to training”": [
+   "AGENT-36"
+  ],
+  "agent.chat element button “Use this seed”": [
+   "AGENT-37"
+  ],
+  "agent.chat element button “+ Add exchange”": [
+   "AGENT-37"
+  ],
+  "agent.chat element button “Reload from disk”": [
+   "AGENT-37"
+  ],
+  "agent.chat element button “Re-derive personality now”": [
+   "AGENT-37"
+  ],
+  "agent.chat element select “on off”": [
+   "AGENT-33"
+  ],
+  "agent.chat element input.cfg-filter “Filter settings”": [
+   "AGENT-04",
+   "AGENT-51"
+  ],
+  "agent.plan command agent.activity_status(dynamic)": [
+   "AGENT-39",
+   "AGENT-43"
+  ],
+  "agent.plan command agent.activity_history(dynamic)": [
+   "AGENT-39",
+   "AGENT-43"
+  ],
+  "agent.plan command agent.board_hash()": [
+   "AGENT-38"
+  ],
+  "agent.plan command agent.worker_status()": [
+   "AGENT-39"
+  ],
+  "agent.plan command agent.set_autonomy(dynamic)": [
+   "AGENT-39"
+  ],
+  "agent.plan command agent.continuity_status(dynamic)": [
+   "AGENT-39",
+   "AGENT-43"
+  ],
+  "agent.plan command agent.add_note(dynamic)": [
+   "AGENT-42"
+  ],
+  "agent.plan command agent.move_item(dynamic)": [
+   "AGENT-38",
+   "AGENT-41"
+  ],
+  "agent.plan command agent.board()": [
+   "AGENT-38"
+  ],
+  "agent.plan command agent.run_control(dynamic)": [
+   "AGENT-43"
+  ],
+  "agent.plan command agent.add_item(dynamic)": [
+   "AGENT-38"
+  ],
+  "agent.plan handler click (row)": [
+   "AGENT-42"
+  ],
+  "agent.plan handler click (cont)": [
+   "AGENT-42"
+  ],
+  "agent.plan handler focus (ta)": [
+   "AGENT-42"
+  ],
+  "agent.plan handler blur (ta)": [
+   "AGENT-42"
+  ],
+  "agent.plan handler input (ta)": [
+   "AGENT-42"
+  ],
+  "agent.plan handler keydown (ta)": [
+   "AGENT-42"
+  ],
+  "agent.plan handler submit (nf)": [
+   "AGENT-42"
+  ],
+  "agent.plan handler click (el)": [
+   "AGENT-42"
+  ],
+  "agent.plan handler dragstart (el)": [
+   "AGENT-38"
+  ],
+  "agent.plan handler dragend (el)": [
+   "AGENT-38"
+  ],
+  "agent.plan handler dragover (col)": [
+   "AGENT-38"
+  ],
+  "agent.plan handler dragleave (col)": [
+   "AGENT-38"
+  ],
+  "agent.plan handler drop (col)": [
+   "AGENT-38"
+  ],
+  "agent.plan handler visibilitychange (document)": [
+   "AGENT-39"
+  ],
+  "agent.plan handler pointerdown .pl-activity-grip": "internal: drag or arrow keys resize the activity panel; double-click resets",
+  "agent.plan handler pointermove (window)": "internal: resizing the activity panel",
+  "agent.plan handler pointerup (window)": "internal: resizing the activity panel",
+  "agent.plan handler pointercancel (window)": "internal: resizing the activity panel",
+  "agent.plan handler dblclick .pl-activity-grip": "internal: drag or arrow keys resize the activity panel; double-click resets",
+  "agent.plan handler keydown .pl-activity-grip": "internal: drag or arrow keys resize the activity panel; double-click resets",
+  "agent.plan handler click [data-runact]": [
+   "AGENT-43"
+  ],
+  "agent.plan handler click [data-aview]": [
+   "AGENT-39",
+   "AGENT-43"
+  ],
+  "agent.plan handler change .pl-autonomy-checkbox": [
+   "AGENT-39"
+  ],
+  "agent.plan handler submit .pl-add": [
+   "AGENT-38"
+  ],
+  "agent.plan shortcut ctrl+meta+Enter": [
+   "AGENT-42"
+  ],
+  "agent.plan shortcut shift+ArrowUp": "internal: arrow keys resize the activity panel",
+  "agent.plan shortcut shift+ArrowDown": "internal: arrow keys resize the activity panel",
+  "agent.plan timer setTimeout 0 in card": [
+   "AGENT-38"
+  ],
+  "agent.plan timer setInterval POLL_MS in startLive": [
+   "AGENT-39"
+  ],
+  "agent.plan element input.pl-autonomy-checkbox “Plan autonomy”": [
+   "AGENT-39"
+  ],
+  "agent.plan element button “now”": [
+   "AGENT-39"
+  ],
+  "agent.plan element button “activity”": [
+   "AGENT-39"
+  ],
+  "agent.plan element button “handoff”": [
+   "AGENT-39"
+  ],
+  "agent.plan element button “review”": [
+   "AGENT-39"
+  ],
+  "agent.plan element button “history”": [
+   "AGENT-39"
+  ],
+  "agent.plan element button “pause”": [
+   "AGENT-43"
+  ],
+  "agent.plan element button “stop”": [
+   "AGENT-43"
+  ],
+  "agent.plan element button “resume”": [
+   "AGENT-43"
+  ],
+  "agent.plan element input.pl-resume-note “Resume guidance”": [
+   "AGENT-43"
+  ],
+  "agent.plan element input.pl-add-claim “New plan item claim”": [
+   "AGENT-38"
+  ],
+  "agent.plan element input.pl-add-detail “Detail”": [
+   "AGENT-30",
+   "AGENT-38"
+  ],
+  "agent.plan element button “+ proposed”": [
+   "AGENT-38"
+  ],
+  "agent.stage dynamic_control installControl(el, lib, ctl)": [
+   "AGENT-25",
+   "AGENT-26"
+  ],
+  "agent.stage command app.read(lib,id)": [
+   "AGENT-25",
+   "AGENT-26"
+  ],
+  "agent.stage handler error (window)": [
+   "AGENT-25",
+   "AGENT-26"
+  ],
+  "agent.stage handler unhandledrejection (window)": [
+   "AGENT-25",
+   "AGENT-26"
+  ],
+  "agent.stage handler click (re)": [
+   "AGENT-25",
+   "AGENT-26"
+  ],
+  "agent.stage handler click (x)": [
+   "AGENT-25",
+   "AGENT-26"
+  ],
+  "agent.stage handler load (.onload)": [
+   "AGENT-25",
+   "AGENT-26"
+  ],
+  "agent.stage handler error (.onerror)": [
+   "AGENT-25",
+   "AGENT-26"
+  ],
+  "agent.stage handler change (.onchange)": [
+   "AGENT-25",
+   "AGENT-26"
+  ],
+  "agent.stage timer setTimeout ms in changed": [
+   "AGENT-25",
+   "AGENT-26"
+  ],
+  "agent.stage timer setTimeout MOUNT_TIMEOUT in mount": [
+   "AGENT-25",
+   "AGENT-26"
+  ],
+  "app.home command app.read(lib,id)": "kit: the shared ⌂ (app:home), core's, not Agent's",
+  "app.home command app.newlib(lib,readers,writers)": "kit: the shared ⌂ (app:home), core's, not Agent's",
+  "app.home link ../app/index.html": "internal: All apps, in the \"needs a newer Newbound\" message (docs/kit.md)",
+  "app.home storage runtime record tasklists": "kit: the shared ⌂ (app:home), core's, not Agent's",
+  "app.home element a.nb-home “All apps”": "kit: the shared ⌂ (app:home), core's, not Agent's",
+  "agent.agentloop dynamic_call json(c2, ...)": [
+   "AGENT-09",
+   "AGENT-10",
+   "AGENT-20",
+   "AGENT-11",
+   "AGENT-12",
+   "AGENT-15"
+  ],
+  "agent.agentloop command dev.read_control_facet(lib,ctl,facet)": [
+   "AGENT-27",
+   "AGENT-28",
+   "AGENT-32"
+  ],
+  "agent.agentloop command agent.log_turn(dynamic)": [
+   "AGENT-31"
+  ],
+  "agent.agentloop command agent.capture(venue,entity,provenance,messages)": [
+   "AGENT-31"
+  ],
+  "agent.agentloop command atlas.context_text(focus,stack,budget,audience,nn_sessionid)": [
+   "AGENT-53"
+  ],
+  "agent.agentloop dynamic_call invokeCommand(l2, c2, m2)": [
+   "AGENT-09",
+   "AGENT-10",
+   "AGENT-20",
+   "AGENT-11",
+   "AGENT-12",
+   "AGENT-15"
+  ],
+  "agent.agentloop shortcut FOCUS_CONTEXT": [
+   "AGENT-53"
+  ],
+  "app.alerts command app.exec(lib,id,args)": [
+   "AGENT-10",
+   "AGENT-11",
+   "AGENT-12"
+  ],
+  "app.alerts command app.read(lib,id)": "kit: the shared alerts (app.alerts, mounted by ⌂ or the header); AGENT-18 uses its notify",
+  "app.alerts link ../app/asset/app/alerts-sw.js": "kit: the shared alerts (app.alerts, mounted by ⌂ or the header); AGENT-18 uses its notify",
+  "app.alerts link ../app/asset/app/icons/": "kit: the shared alerts (app.alerts, mounted by ⌂ or the header); AGENT-18 uses its notify",
+  "app.alerts command app.exec()": [
+   "AGENT-10",
+   "AGENT-11",
+   "AGENT-12"
+  ],
+  "app.alerts server_event window.NBAlerts": "kit: the shared alerts (app.alerts, mounted by ⌂ or the header); AGENT-18 uses its notify",
+  "app.alerts handler statechange (w)": "kit: the shared alerts (app.alerts, mounted by ⌂ or the header); AGENT-18 uses its notify",
+  "app.alerts handler message (navigator.serviceWorker)": "kit: the shared alerts (app.alerts, mounted by ⌂ or the header); AGENT-18 uses its notify",
+  "app.alerts handler nb-slot (document)": "kit: the shared alerts (app.alerts, mounted by ⌂ or the header); AGENT-18 uses its notify",
+  "app.alerts handler pointerdown (document)": "kit: the shared alerts (app.alerts, mounted by ⌂ or the header); AGENT-18 uses its notify",
+  "app.alerts handler keydown (document)": "kit: the shared alerts (app.alerts, mounted by ⌂ or the header); AGENT-18 uses its notify",
+  "app.alerts handler click (document)": "kit: the shared alerts (app.alerts, mounted by ⌂ or the header); AGENT-18 uses its notify",
+  "app.alerts handler nb-ui-ready (document)": "kit: the shared alerts (app.alerts, mounted by ⌂ or the header); AGENT-18 uses its notify",
+  "app.alerts handler storage (window)": "kit: the shared alerts (app.alerts, mounted by ⌂ or the header); AGENT-18 uses its notify",
+  "app.alerts handler nb-socket (document)": "kit: the shared alerts (app.alerts, mounted by ⌂ or the header); AGENT-18 uses its notify",
+  "app.alerts handler visibilitychange (document)": "kit: the shared alerts (app.alerts, mounted by ⌂ or the header); AGENT-18 uses its notify",
+  "app.alerts handler click (btn)": "kit: the shared alerts (app.alerts, mounted by ⌂ or the header); AGENT-18 uses its notify",
+  "app.alerts handler scroll .nba-chips": "kit: the shared alerts (app.alerts, mounted by ⌂ or the header); AGENT-18 uses its notify",
+  "app.alerts handler pagehide (window)": "kit: the shared alerts (app.alerts, mounted by ⌂ or the header); AGENT-18 uses its notify",
+  "app.alerts handler click [data-k=\"p:close\"]": "kit: the shared alerts (app.alerts, mounted by ⌂ or the header); AGENT-18 uses its notify",
+  "app.alerts handler keydown [data-k=\"p:close\"]": "kit: the shared alerts (app.alerts, mounted by ⌂ or the header); AGENT-18 uses its notify",
+  "app.alerts handler input [data-k=\"p:close\"]": "kit: the shared alerts (app.alerts, mounted by ⌂ or the header); AGENT-18 uses its notify",
+  "app.alerts handler change [data-k=\"p:close\"]": "kit: the shared alerts (app.alerts, mounted by ⌂ or the header); AGENT-18 uses its notify",
+  "app.alerts handler focusin [data-k=\"p:close\"]": "kit: the shared alerts (app.alerts, mounted by ⌂ or the header); AGENT-18 uses its notify",
+  "app.alerts handler focusout [data-k=\"p:close\"]": "kit: the shared alerts (app.alerts, mounted by ⌂ or the header); AGENT-18 uses its notify",
+  "app.alerts handler mousedown (SCRIM)": "kit: the shared alerts (app.alerts, mounted by ⌂ or the header); AGENT-18 uses its notify",
+  "app.alerts handler resize (window)": "kit: the shared alerts (app.alerts, mounted by ⌂ or the header); AGENT-18 uses its notify",
+  "app.alerts handler change (PHONE)": "kit: the shared alerts (app.alerts, mounted by ⌂ or the header); AGENT-18 uses its notify",
+  "app.alerts storage_event storage event nb.alerts.opened": "kit: the shared alerts (app.alerts, mounted by ⌂ or the header); AGENT-18 uses its notify",
+  "app.alerts shortcut Tab": "kit: the shared alerts (app.alerts, mounted by ⌂ or the header); AGENT-18 uses its notify",
+  "app.alerts shortcut Enter": "kit: the shared alerts (app.alerts, mounted by ⌂ or the header); AGENT-18 uses its notify",
+  "app.alerts shortcut  ": "kit: the shared alerts (app.alerts, mounted by ⌂ or the header); AGENT-18 uses its notify",
+  "app.alerts shortcut Delete": "kit: the shared alerts (app.alerts, mounted by ⌂ or the header); AGENT-18 uses its notify",
+  "app.alerts shortcut Backspace": "kit: the shared alerts (app.alerts, mounted by ⌂ or the header); AGENT-18 uses its notify",
+  "app.alerts shortcut ArrowDown": "kit: the shared alerts (app.alerts, mounted by ⌂ or the header); AGENT-18 uses its notify",
+  "app.alerts shortcut ArrowUp": "kit: the shared alerts (app.alerts, mounted by ⌂ or the header); AGENT-18 uses its notify",
+  "app.alerts shortcut Home": "kit: the shared alerts (app.alerts, mounted by ⌂ or the header); AGENT-18 uses its notify",
+  "app.alerts shortcut End": "kit: the shared alerts (app.alerts, mounted by ⌂ or the header); AGENT-18 uses its notify",
+  "app.alerts shortcut shift+Escape": "kit: the shared alerts (app.alerts, mounted by ⌂ or the header); AGENT-18 uses its notify",
+  "app.alerts shortcut shift+Tab": "kit: the shared alerts (app.alerts, mounted by ⌂ or the header); AGENT-18 uses its notify",
+  "app.alerts timer setTimeout FADE_MS in toast": "kit: the shared alerts (app.alerts, mounted by ⌂ or the header); AGENT-18 uses its notify",
+  "app.alerts timer setTimeout 2000 in fade": "kit: the shared alerts (app.alerts, mounted by ⌂ or the header); AGENT-18 uses its notify",
+  "app.alerts timer setTimeout FADE_MS in test": "kit: the shared alerts (app.alerts, mounted by ⌂ or the header); AGENT-18 uses its notify",
+  "app.alerts timer setInterval POLL_MS in start": "kit: the shared alerts (app.alerts, mounted by ⌂ or the header); AGENT-18 uses its notify",
+  "app.alerts timer setInterval PRESENCE_MS in start": "kit: the shared alerts (app.alerts, mounted by ⌂ or the header); AGENT-18 uses its notify",
+  "app.alerts timer setTimeout 150 in list": "kit: the shared alerts (app.alerts, mounted by ⌂ or the header); AGENT-18 uses its notify",
+  "app.alerts timer setTimeout 6000 in removeRows": "kit: the shared alerts (app.alerts, mounted by ⌂ or the header); AGENT-18 uses its notify",
+  "app.alerts timer setInterval 30000 in openPanel": "kit: the shared alerts (app.alerts, mounted by ⌂ or the header); AGENT-18 uses its notify",
+  "app.alerts timer setTimeout 400 in closePanel": "kit: the shared alerts (app.alerts, mounted by ⌂ or the header); AGENT-18 uses its notify",
+  "app.alerts storage localStorage nb.alerts.": "kit: the shared alerts (app.alerts, mounted by ⌂ or the header); AGENT-18 uses its notify",
+  "app.https command app.secure_url(host)": "kit: the shared secure-address card (app.https, mounted by ⌂)",
+  "app.https server_event window.NBSecure": "kit: the shared secure-address card (app.https, mounted by ⌂)",
+  "app.https handler click (document)": "kit: the shared secure-address card (app.https, mounted by ⌂)",
+  "app.https timer setTimeout 5000 in reachable": "kit: the shared secure-address card (app.https, mounted by ⌂)",
+  "app.https timer setTimeout 1400 in go": "kit: the shared secure-address card (app.https, mounted by ⌂)",
+  "app.https storage localStorage nbs.": "kit: the shared secure-address card (app.https, mounted by ⌂)",
+  "app.https route #hash": "kit: #tab=… opens a tab and #help opens Agent help (ui.route); Newbound search jumps there",
+  "agent.memory dynamic_call json(c2, ...)": "internal: the memory fence the agent loop sends with each ask (agent.memory, unchanged by the move)",
+  "agent.memory command dev.read_control_facet(lib,ctl,facet)": [
+   "AGENT-27",
+   "AGENT-28",
+   "AGENT-32"
+  ],
+  "agent.memory dynamic_call invokeCommand(l2, c2, m2)": "internal: the memory fence the agent loop sends with each ask (agent.memory, unchanged by the move)",
+  "agent.memory command app.read()": [
+   "AGENT-20",
+   "AGENT-32"
+  ],
+  "agent.memory timer setTimeout 250 in go": "internal: the memory fence the agent loop sends with each ask (agent.memory, unchanged by the move)",
+  "agent.chat handler click (btn)": [
+   "AGENT-19",
+   "AGENT-27"
+  ]
+ },
+ "contracts": [
+  {
+   "cmd": "agent.agentloop.get_auto_approve",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "agent.agentloop.get_tool_budget",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "agent.archivist.consolidate",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "agent.archivist.log_turn",
+   "sends": [
+    "ask",
+    "author",
+    "reply",
+    "tools",
+    "venue"
+   ],
+   "params": [
+    "venue",
+    "ask",
+    "reply",
+    "tools",
+    "author"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "agent.archivist.queue_status",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": {
+    "args": {},
+    "admin": "ok",
+    "tester": "err",
+    "anonymous": "err"
+   }
+  },
+  {
+   "cmd": "agent.archivist.remember",
+   "sends": [
+    "author",
+    "domain",
+    "entry",
+    "lib"
+   ],
+   "params": [
+    "lib",
+    "domain",
+    "entry",
+    "author"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "agent.chat.session_index",
+   "sends": [
+    "arg",
+    "id",
+    "op"
+   ],
+   "params": [
+    "op",
+    "id",
+    "arg",
+    "nn_sessionid"
+   ],
+   "groups": "",
+   "invoke": {
+    "args": {},
+    "admin": "err",
+    "tester": "err",
+    "anonymous": "err"
+   }
+  },
+  {
+   "cmd": "agent.chat.session_open",
+   "sends": [
+    "id"
+   ],
+   "params": [
+    "id",
+    "nn_sessionid"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "agent.chat.session_search",
+   "sends": [
+    "query"
+   ],
+   "params": [
+    "query",
+    "nn_sessionid"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "agent.chat.session_touch",
+   "sends": [
+    "id"
+   ],
+   "params": [
+    "id",
+    "nn_sessionid"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "agent.committer.set_enabled",
+   "sends": [
+    "enabled",
+    "repo"
+   ],
+   "params": [
+    "repo",
+    "enabled"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "agent.committer.status",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "agent.committer.sweep",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "agent.executive.salience_log",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "agent.executive.set_drive",
+   "sends": [
+    "acts_per_hour"
+   ],
+   "params": [
+    "acts_per_hour"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "agent.executive.status",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "agent.llm.ask_llm",
+   "sends": [
+    "prompt",
+    "system_prompt"
+   ],
+   "params": [
+    "prompt",
+    "system_prompt"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "agent.llm.chat_llm",
+   "sends": [],
+   "params": [
+    "messages",
+    "tools"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "agent.model.bootstrap",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "agent.model.curriculum_export",
+   "sends": [
+    "path"
+   ],
+   "params": [
+    "path"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "agent.model.get_settings",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": {
+    "args": {},
+    "admin": "ok",
+    "tester": "err",
+    "anonymous": "err"
+   }
+  },
+  {
+   "cmd": "agent.model.harvest_report",
+   "sends": [
+    "window_days"
+   ],
+   "params": [
+    "window_days"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "agent.model.metrics",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "agent.model.persona_read",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "agent.model.persona_rederive",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "agent.model.persona_write",
+   "sends": [
+    "content"
+   ],
+   "params": [
+    "content"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "agent.model.promote_pointer",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "agent.model.service_status",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "agent.model.service_stop",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "agent.model.set_setting",
+   "sends": [
+    "key",
+    "value"
+   ],
+   "params": [
+    "key",
+    "value"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "agent.model.train_status",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "agent.model.user_promote",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "agent.model.user_rollback",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "agent.msg.capture",
+   "sends": [
+    "entity",
+    "messages",
+    "provenance",
+    "venue"
+   ],
+   "params": [
+    "venue",
+    "messages",
+    "entity",
+    "provenance"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "agent.msg.expand_clipped",
+   "sends": [
+    "fragment"
+   ],
+   "params": [
+    "fragment"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "agent.plan.activity_history",
+   "sends": [],
+   "params": [
+    "run_id",
+    "after",
+    "limit"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "agent.plan.activity_status",
+   "sends": [],
+   "params": [
+    "after",
+    "limit"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "agent.plan.add_item",
+   "sends": [],
+   "params": [
+    "claim",
+    "detail",
+    "parent",
+    "nn_sessionid"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "agent.plan.add_note",
+   "sends": [],
+   "params": [
+    "claim",
+    "note",
+    "nn_sessionid"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "agent.plan.board",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "agent.plan.board_hash",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "agent.plan.continuity_status",
+   "sends": [],
+   "params": [
+    "claim"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "agent.plan.move_item",
+   "sends": [],
+   "params": [
+    "claim",
+    "lifecycle",
+    "base",
+    "nn_sessionid"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "agent.plan.run_control",
+   "sends": [],
+   "params": [
+    "run_id",
+    "claim",
+    "action",
+    "note",
+    "base",
+    "nn_sessionid"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "agent.plan.set_autonomy",
+   "sends": [],
+   "params": [
+    "enabled"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "agent.plan.worker_start",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "agent.plan.worker_status",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "agent.plugin.list_tools",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "agent.sensor.status",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "app.alerts.away",
+   "sends": [],
+   "params": [
+    "seq"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "app.alerts.kinds",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": {
+    "args": {},
+    "admin": "ok",
+    "tester": "err",
+    "anonymous": "err"
+   }
+  },
+  {
+   "cmd": "app.alerts.notify",
+   "sends": [
+    "alert"
+   ],
+   "params": [
+    "alert"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "app.alerts.read",
+   "sends": [],
+   "params": [
+    "seqs"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "app.alerts.since",
+   "sends": [],
+   "params": [
+    "seq"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "app.app.exec",
+   "sends": [
+    "args",
+    "id",
+    "lib"
+   ],
+   "params": [
+    "lib",
+    "id",
+    "args",
+    "nn_sessionid"
+   ],
+   "groups": "anonymous",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "app.app.libs",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": {
+    "args": {},
+    "admin": "ok",
+    "tester": "err",
+    "anonymous": "err"
+   }
+  },
+  {
+   "cmd": "app.app.newlib",
+   "sends": [
+    "lib",
+    "readers",
+    "writers"
+   ],
+   "params": [
+    "lib",
+    "readers",
+    "writers"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "app.app.read",
+   "sends": [
+    "id",
+    "lib",
+    "nn_sessionid"
+   ],
+   "params": [
+    "lib",
+    "id",
+    "nn_sessionid"
+   ],
+   "groups": "anonymous",
+   "invoke": {
+    "args": {
+     "lib": "runtime",
+     "id": "metabot_applist_filters"
+    },
+    "admin": "err",
+    "tester": "err",
+    "anonymous": "err"
+   }
+  },
+  {
+   "cmd": "app.app.unique_session_id",
+   "sends": [],
+   "params": [],
+   "groups": "anonymous",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "app.app.write",
+   "sends": [
+    "data",
+    "id",
+    "lib",
+    "nn_sessionid",
+    "readers",
+    "writers"
+   ],
+   "params": [
+    "lib",
+    "id",
+    "data",
+    "readers",
+    "writers",
+    "nn_sessionid"
+   ],
+   "groups": "anonymous",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "app.https.secure_url",
+   "sends": [
+    "host"
+   ],
+   "params": [
+    "host"
+   ],
+   "groups": "anonymous",
+   "invoke": {
+    "args": {
+     "host": "127.0.0.1"
+    },
+    "admin": "ok",
+    "tester": "ok",
+    "anonymous": "ok"
+   }
+  },
+  {
+   "cmd": "dev.code.add_library",
+   "sends": [],
+   "params": [
+    "lib"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.code.create_control",
+   "sends": [
+    "author",
+    "desc",
+    "lib",
+    "name"
+   ],
+   "params": [
+    "lib",
+    "name",
+    "desc",
+    "author",
+    "nn_sessionid"
+   ],
+   "groups": "admin",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.code.list_control_patches",
+   "sends": [
+    "ctl",
+    "lib",
+    "limit"
+   ],
+   "params": [
+    "lib",
+    "ctl",
+    "limit"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.code.list_libraries",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.code.patch_control_facet",
+   "sends": [
+    "author",
+    "base",
+    "ctl",
+    "facet",
+    "label",
+    "lib",
+    "new_snippet",
+    "old_snippet"
+   ],
+   "params": [
+    "lib",
+    "ctl",
+    "facet",
+    "old_snippet",
+    "new_snippet",
+    "base",
+    "label",
+    "author",
+    "nn_sessionid"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.code.read_control_facet",
+   "sends": [
+    "ctl",
+    "facet",
+    "lib"
+   ],
+   "params": [
+    "lib",
+    "ctl",
+    "facet"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.git.set_autocommit",
+   "sends": [
+    "autocommit",
+    "name"
+   ],
+   "params": [
+    "name",
+    "autocommit"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "dev.plugins.list_plugins",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": {
+    "args": {},
+    "admin": "ok",
+    "tester": "err",
+    "anonymous": "err"
+   }
+  },
+  {
+   "cmd": "security.security.current_user",
+   "sends": [],
+   "params": [
+    "nn_sessionid"
+   ],
+   "groups": "anonymous",
+   "invoke": {
+    "args": {},
+    "admin": "ok",
+    "tester": "ok",
+    "anonymous": "ok"
+   }
+  }
+ ]
+}

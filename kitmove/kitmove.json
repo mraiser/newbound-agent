@@ -1,0 +1,27 @@
+{
+ "about": "This repo's app for Newbound's kit-move suite (mraiser/newbound tools/kitmove). Run from a Newbound checkout with KITMOVE_APP_DIRS=<this folder>; see README.md here.",
+ "apps": {
+  "agent": {
+   "root": "agent.agent",
+   "follow": [
+    "agent.chat",
+    "agent.plan",
+    "agent.stage"
+   ],
+   "guide": "docs/guide.md",
+   "how": "docs/how-it-works.md",
+   "libs": [
+    "agent"
+   ],
+   "crates": {
+    "agent": "agent"
+   },
+   "safe_args": {
+    "agent.chat.session_index": {},
+    "agent.archivist.queue_status": {},
+    "agent.model.get_settings": {}
+   },
+   "manual": {}
+  }
+ }
+}

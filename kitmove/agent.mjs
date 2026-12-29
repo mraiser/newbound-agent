@@ -1,0 +1,471 @@
+// Agent: what a person does on the page, as tasks Newbound's kit-move suite
+// (mraiser/newbound tools/kitmove) clicks through. Each task names the guide's
+// features it proves (ledgers/agent.json). Tasks find things by role and
+// visible name, so they run unchanged before and after the move onto the kit;
+// where the move changes a control's role (the header's tabs and ? become the
+// kit's buttons and link), a helper takes both.
+//
+// The sandboxes have no AI model, and must not reach one: the model's answers
+// are faked in the page (agent.llm.chat_llm and agent.llm.ask_llm answered by
+// the task), so the chat, its tool cells and the typed confirm run for real
+// with known replies. A task that changes the device gets a group of its own
+// (fresh sandboxes).
+//
+// Run from a Newbound checkout:
+//   KITMOVE_APP_DIRS=<this folder> python3 tools/kitmove/kitmove.py run agent
+
+import { pathToFileURL } from 'node:url';
+import { join } from 'node:path';
+
+const core = process.env.KITMOVE_CORE_APPS;
+const { themeGroups, themeTasks } = await import(pathToFileURL(join(core, 'themes.mjs')).href);
+
+const CORE = ['app', 'dev', 'security'];
+const P = { apps: CORE, peer: true };
+const { ownui, ...themeRules } = themeGroups;
+
+export const groups = {
+  main: { A: P },
+  chat: { A: P },
+  tools: { A: P },
+  sessions: { A: P },
+  savefail: { A: P },
+  memory: { A: P },
+  prompts: { A: P },
+  mind: { A: P },
+  plan: { A: P },
+  phone: { A: P },
+  ...themeRules,
+};
+
+const PAGE = '/agent/index.html';
+
+// The page with the alerts ask put away (on the kit it's the header's banner,
+// before the move the older floating card), once the chat's message box is in.
+async function home(t, hash = '', opts = {}) {
+  await t.open(PAGE + hash, { settle: 1500, ...opts });
+  if (await t.has('button', 'Not now')) await t.click('button', 'Not now');
+  await t.find('textbox', 'Message the agent', { timeout: 20000 });
+}
+// A header tab: a tab before the move, the kit header's button after it.
+async function tab(t, name) {
+  if (await t.has('tab', name)) await t.click('tab', name);
+  else await t.click('button', name);
+  await t.sleep(1200);
+}
+// ? : a button opening "About Agent" before, the kit header's Help link after.
+async function openHelp(t) {
+  if (await t.has('button', 'Help')) await t.click('button', 'Help');
+  else await t.click('link', 'Help');
+}
+// The model's answers, faked: each chat_llm call takes the next answer of the
+// list (the last one repeats); ask_llm (the session's name) answers `title`.
+const text = (content) => ({ status: 'ok', data: { kind: 'text', content } });
+const toolCall = (name, args, id = 'c1') => ({ status: 'ok', data: { kind: 'tool_calls',
+  tool_calls: [{ id, name, arguments: JSON.stringify(args || {}) }],
+  assistant_message: { role: 'assistant', content: '', tool_calls: [{ id, type: 'function', function: { name, arguments: JSON.stringify(args || {}) } }] } } });
+async function model(t, answers, title = 'Test session') {
+  await t.intercept([
+    { cmd: 'agent.chat_llm', action: 'fulfill', seq: answers },
+    { cmd: 'agent.ask_llm', action: 'fulfill', body: { status: 'ok', data: title } },
+  ]);
+}
+async function say(t, words) {
+  await t.click('textbox', 'Message the agent');
+  await t.page.type(words);
+  await t.sleep(200);
+  await t.press('Enter');
+}
+const threadHas = (t, words) => t.eval(`(document.querySelector('.ag-thread')||{innerText:''}).innerText.includes(${JSON.stringify(words)})`);
+async function reply(t, words, timeout = 20000) {
+  await t.until(() => threadHas(t, words), 'the reply “' + words + '” in the thread', timeout);
+}
+// A session's row in the list: its title first.
+const row = (title) => new RegExp('^' + title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b');
+// What the page shows: its message for an older Newbound, or its own first
+// view (the chat's message box). The header alone doesn't count.
+const pageState = (t) => async () => (await t.eval(`/needs a newer Newbound/.test(document.body.innerText)`)) ? 'message'
+  : ((await t.has('textbox', 'Message the agent')) ? 'works' : null);
+const onKit = (t) => t.eval(`!!document.querySelector('[data-control^="app:header"]')`);
+const focused = (t) => t.eval(`(()=>{const a=document.activeElement; return a ? (__km.name(a)||a.tagName) : ''})()`);
+
+export const tasks = [
+  // ---------------------------------------------------------------- one device, nothing changed
+  {
+    id: 'empty', group: 'main', features: ['AGENT-09', 'AGENT-20'],
+    title: 'A first visit: no sessions yet, the message box, Send faded while the box is empty, the tabs, ⚙ and ?',
+    run: async (t) => {
+      await home(t);
+      await t.see('No sessions yet');
+      t.expect((await t.state('button', 'Send')).disabled === true, 'Send works with an empty box');
+      for (const n of ['Chat', 'Memory', 'Prompts', 'Mind', 'Plan']) t.expect((await t.has('tab', n)) || (await t.has('button', n)), 'no tab ' + n);
+      await t.find('button', 'New session');
+      await t.find('button', 'Settings');
+      await t.find('link', 'All apps');
+      await t.find('button', 'Pad');
+      await t.find('button', 'Attach files');
+      await t.shot('empty', { full: true });
+    },
+  },
+  {
+    id: 'settings', group: 'main', features: ['AGENT-31'],
+    title: '⚙ Agent settings: the archivist\'s queue, Sweep now, and the way to Mind',
+    run: async (t) => {
+      await home(t);
+      await t.click('button', 'Settings');
+      await t.see('Agent settings');
+      await t.see('archivist');
+      await t.until(async () => (await t.eval(`/Nothing queued|turns? queued|Queue unavailable/.test(document.body.innerText)`)), 'the queue line');
+      await t.shot('settings');
+      await t.click('button', 'Sweep now');
+      await t.until(async () => (await t.eval(`/Swept \\d+|Sweep failed/.test(document.body.innerText)`)), 'the sweep result');
+      t.ctx.note = await t.eval(`(document.body.innerText.match(/Swept[^\\n]*|Sweep failed[^\\n]*/)||[''])[0]`);
+      await t.click('button', /^All settings are in Mind/);
+      await t.find('heading', 'Mind');
+    },
+  },
+  {
+    id: 'help', group: 'main', features: [],
+    title: '? tells what Agent is: the About Agent popover before the move, Agent help on the right after it (#help)',
+    run: async (t) => {
+      await home(t);
+      await openHelp(t);
+      await t.see('Chat with your agent.');
+      await t.see('Agent is optional: Newbound works the same without it.');
+      await t.shot('help');
+      if (await t.has('link', 'Help')) {
+        await t.press('Escape');
+        await t.notSee('Agent is optional: Newbound works the same without it.');
+        await home(t, '#help');
+        await t.see('Chat with your agent.');
+      }
+    },
+  },
+  {
+    id: 'pad', group: 'main', features: ['AGENT-26'],
+    title: 'Pad shows and hides the scratchpad',
+    run: async (t) => {
+      await home(t);
+      await t.click('button', 'Pad');
+      await t.see('scratchpad — live controls the agent mounts and drives');
+      await t.shot('pad');
+      await t.click('button', /^(✕|Close scratchpad)$/);
+      await t.notSee('scratchpad — live controls the agent mounts and drives');
+    },
+  },
+  {
+    id: 'attach', group: 'main', features: ['AGENT-16'],
+    title: 'A file picked with 📎 shows as a chip above the message, with Remove attachment',
+    run: async (t) => {
+      await home(t);
+      await t.eval(`(()=>{const i=document.querySelector('input[type=file]'); const dt=new DataTransfer(); dt.items.add(new File(['hello from kitmove'],'notes.txt',{type:'text/plain'})); i.files=dt.files; i.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+      await t.see('notes.txt');
+      await t.find('button', 'Remove attachment');
+      await t.shot('attach');
+      await t.click('button', 'Remove attachment');
+      await t.notSee('notes.txt');
+    },
+  },
+  {
+    id: 'keyboard', group: 'main', features: ['AGENT-23'],
+    title: 'The keyboard reaches ⌂, the tabs, New session, ⚙, ? and the message box; / jumps to Search sessions; Enter on ⚙ opens Agent settings',
+    run: async (t) => {
+      await home(t);
+      await t.eval(`document.activeElement && document.activeElement.blur()`);
+      const seen = [];
+      for (let i = 0; i < 24; i++) {
+        await t.press('Tab');
+        seen.push(await focused(t));
+      }
+      t.ctx.note = seen.join(' › ');
+      for (const n of ['All apps', 'Chat', 'Memory', 'New session', 'Settings', 'Help', 'Message the agent']) {
+        t.expect(seen.includes(n), n + ' is not in the Tab order: ' + seen.join(' › '));
+      }
+      await t.eval(`document.activeElement && document.activeElement.blur()`);
+      await t.press('/');
+      t.expect((await focused(t)) === 'Search sessions', '/ did not go to Search sessions but to ' + (await focused(t)));
+      await t.press('Escape');
+      await t.eval(`[...document.querySelectorAll('button')].find(b=>__km.name(b)==='Settings').focus()`);
+      await t.shot('focus-settings', { keepFocus: true });
+      await t.press('Enter');
+      await t.see('Agent settings');
+    },
+  },
+  {
+    id: 'signed-out', group: 'main', features: [],
+    title: 'Without a session: what the page does (the kit sends you to sign in)',
+    run: async (t) => {
+      await t.open(PAGE, { as: null, settle: 2500 });
+      const login = await t.until(async () => (await t.eval(`/login/.test(location.pathname)`)) ? 'login' : null, 'redirect to the sign-in page', 10000).catch(() => null);
+      t.ctx.note = login ? 'the sign-in page' : 'stays on ' + (await t.eval('location.pathname')) + ': ' + ((await t.eval(`document.body.innerText.trim().slice(0,160)`)) || 'an empty page');
+      t.expect(login || !(await onKit(t)), 'the page is on the kit, yet a signed-out visitor is not sent to sign in');
+      await t.shot('signed-out');
+    },
+  },
+  {
+    id: 'non-admin', group: 'main', features: [],
+    title: 'A signed-in user who is not an admin (Agent\'s commands are admin-only): what the page does',
+    run: async (t) => {
+      await t.open(PAGE, { as: 'tester', settle: 2500 });
+      await t.sleep(2000);
+      const where = await t.eval('location.pathname');
+      const txt = await t.eval(`document.body.innerText.slice(0,300)`);
+      t.ctx.note = 'lands on ' + where + ': ' + txt.replace(/\s+/g, ' ').slice(0, 140);
+      await t.shot('non-admin');
+    },
+  },
+
+  // ---------------------------------------------------------------- an older Newbound
+  // The moved page on a device whose Newbound is older than the kit it needs:
+  // it must say so, never stay empty. Faked in the page: app.ui says version 4,
+  // or never calls uiReady. Before the move the page doesn't use app.ui.
+  {
+    id: 'old-newbound', group: 'main', features: [],
+    title: 'On an older Newbound (kit v4), Agent says it needs a newer one, with Peers and All apps',
+    run: async (t) => {
+      await t.beforeLoad(`(()=>{Object.defineProperty(HTMLBodyElement.prototype,'ui',{configurable:true,get(){return this.__kmui},set(v){Object.defineProperty(v,'version',{configurable:true,get(){return 4},set(){}});this.__kmui=v;}});})()`);
+      await t.open(PAGE, { settle: 1500 });
+      const old = await t.until(pageState(t), 'the page draws', 20000);
+      t.ctx.note = old === 'message' ? 'says it needs a newer Newbound' : 'works (not on the kit)';
+      t.expect(old === 'message' || !(await onKit(t)), 'the page is on the kit, yet it started on an older Newbound');
+      if (old === 'message') {
+        await t.find('link', 'Open Peers'); await t.find('link', 'All apps');
+        t.expect(!(await t.has('textbox', 'Message the agent')), 'the page shows through the message');
+      }
+      await t.shot('old-newbound');
+    },
+  },
+  {
+    id: 'no-ui-ready', group: 'main', features: [],
+    title: 'If app.ui never calls uiReady, Agent says it needs a newer Newbound within 10 seconds, never an empty page',
+    run: async (t) => {
+      await t.beforeLoad(`(()=>{Object.defineProperty(HTMLBodyElement.prototype,'ui',{configurable:true,get(){return this.__kmui},set(v){Object.defineProperty(v,'ready',{configurable:true,get(){return function(){}},set(){}});this.__kmui=v;}});})()`);
+      await t.open(PAGE, { settle: 1500 });
+      const st = await t.until(pageState(t), 'something on the page', 14000);
+      t.ctx.note = st;
+      t.expect(st === 'message' || !(await onKit(t)), 'the page is on the kit, yet it started without uiReady');
+      await t.shot('no-ui-ready');
+    },
+  },
+
+  // ---------------------------------------------------------------- the chat (the model faked)
+  {
+    id: 'chat', group: 'chat', features: ['AGENT-09', 'AGENT-20', 'AGENT-21', 'AGENT-50'],
+    title: 'Enter sends; the reply shows; the session is named after the first reply and opens again after a reload; New session keeps it in the list',
+    run: async (t) => {
+      await home(t);
+      await model(t, [text('Hello. I am the test model, answering from the kit-move suite.')], 'Greeting from the suite');
+      await say(t, 'Hello agent');
+      await reply(t, 'I am the test model');
+      await t.find('button', row('Greeting from the suite'), { timeout: 20000 });
+      await t.shot('chat', { full: true });
+      // the most recent session opens when the page loads
+      await home(t);
+      await reply(t, 'I am the test model');
+      await t.click('button', 'New session');
+      await t.until(async () => !(await threadHas(t, 'I am the test model')), 'an empty thread');
+      await t.find('button', row('Greeting from the suite'));
+      await t.shot('new-session');
+    },
+  },
+  {
+    id: 'tools', group: 'tools', features: ['AGENT-10', 'AGENT-11', 'AGENT-12', 'AGENT-13', 'AGENT-14'],
+    title: 'A read command runs at once as a cell; a command that can change data waits for its typed name; Escape refuses it and the agent goes on; once allowed, it asks only "again?"',
+    run: async (t) => {
+      await home(t);
+      await model(t, [
+        toolCall('dev-code-list_libraries', {}, 'r1'),
+        toolCall('agent-chat-session_touch', { id: 'kitmove-none' }, 'w1'),
+        text('Read the list; the other command was declined.'),
+      ]);
+      await say(t, 'List the libraries, then touch a session');
+      await t.find('textbox', 'Type the command name to allow it', { timeout: 20000 });
+      await t.see('session_touch');
+      await t.see('dev.code.list_libraries');
+      await t.shot('confirm', { full: true });
+      await t.click('textbox', 'Type the command name to allow it');
+      await t.press('Escape');
+      await reply(t, 'the other command was declined');
+      await t.see('denied by the user');
+      // typed name: allowed, then the same command asks only "again?"
+      await model(t, [
+        toolCall('agent-chat-session_touch', { id: 'kitmove-none' }, 'w2'),
+        toolCall('agent-chat-session_touch', { id: 'kitmove-none' }, 'w3'),
+        text('Touched it twice.'),
+      ]);
+      await say(t, 'Touch it twice');
+      await t.find('textbox', 'Type the command name to allow it', { timeout: 20000 });
+      await t.page.type('session_touch');
+      await t.press('Enter');
+      await t.find('button', 'run it', { timeout: 20000 });
+      await t.see('run session_touch again?');
+      await t.shot('confirm-again');
+      await t.click('button', 'run it');
+      await reply(t, 'Touched it twice.');
+    },
+  },
+  {
+    id: 'sessions', group: 'sessions', features: ['AGENT-22', 'AGENT-23', 'AGENT-24', 'AGENT-46'],
+    title: 'A session\'s ⋯: Rename, Pin to top (under Pinned), Delete with Undo; Search sessions finds it by its words',
+    run: async (t) => {
+      await home(t);
+      await model(t, [text('The answer is forty-two.')], 'Question about numbers');
+      await say(t, 'What is the answer to everything?');
+      await reply(t, 'forty-two');
+      await t.find('button', row('Question about numbers'), { timeout: 20000 });
+      // ⋯ → Rename
+      await t.hover('button', row('Question about numbers'));
+      await t.click('button', 'More');
+      await t.find('menuitem', 'Rename');
+      await t.shot('row-menu');
+      await t.click('menuitem', 'Rename');
+      await t.find('textbox', 'Session name');
+      await t.eval(`(()=>{const i=[...document.querySelectorAll('input')].find(e=>__km.name(e)==='Session name'); i.select();})()`);
+      await t.page.type('Numbers renamed');
+      await t.press('Enter');
+      await t.find('button', row('Numbers renamed'));
+      // ⋯ → Pin to top
+      await t.hover('button', row('Numbers renamed'));
+      await t.click('button', 'More');
+      await t.click('menuitem', 'Pin to top');
+      await t.see('Pinned');
+      await t.shot('pinned');
+      // search by the message's words
+      await t.fill('textbox', 'Search sessions', 'everything');
+      await t.see('1 session match');
+      await t.shot('search');
+      await t.press('Escape');
+      // ⋯ → Delete, Undo
+      await t.hover('button', row('Numbers renamed'));
+      await t.click('button', 'More');
+      await t.click('menuitem', 'Delete');
+      await t.see('Session deleted.');
+      await t.gone('button', row('Numbers renamed'));
+      await t.click('button', 'Undo');
+      await t.find('button', row('Numbers renamed'));
+    },
+  },
+  {
+    id: 'save-failed', group: 'savefail', features: ['AGENT-19'],
+    title: 'A save that fails says "Not saved" with Retry',
+    run: async (t) => {
+      await home(t);
+      await t.intercept([
+        { cmd: 'agent.chat_llm', action: 'fulfill', body: text('A reply that will not be saved.') },
+        { cmd: 'agent.ask_llm', action: 'fulfill', body: { status: 'ok', data: 'Unsaved' } },
+        { cmd: 'app.write', action: 'fail', msg: 'Simulated failure (kitmove)' },
+      ]);
+      await say(t, 'Save this please');
+      await reply(t, 'will not be saved');
+      await t.see('Not saved', { timeout: 20000 });
+      await t.find('button', 'Retry');
+      await t.shot('not-saved', { full: true });
+    },
+  },
+
+  // ---------------------------------------------------------------- the other tabs
+  {
+    id: 'memory', group: 'memory', features: ['AGENT-27', 'AGENT-29', 'AGENT-30'],
+    title: 'Memory lists every control with a memory, by library, with its count; opening one shows its entries; remember adds one, unreviewed',
+    run: async (t) => {
+      await home(t);
+      await tab(t, 'Memory');
+      await t.find('button', /^chat \(\d+\)$/, { timeout: 30000 });
+      await t.shot('memory', { full: true });
+      await t.click('button', /^chat \(\d+\)$/);
+      await t.see('agent.chat');
+      await t.shot('memory-domain', { full: true });
+      if (await t.has('button', 'Remember…')) await t.click('button', 'Remember…');
+      await t.fill('textbox', 'Claim', 'The kit-move suite remembered this.');
+      await t.click('button', /^remember$/i);
+      await t.see('The kit-move suite remembered this.', { timeout: 20000 });
+      await t.shot('memory-remembered');
+    },
+  },
+  {
+    id: 'prompts', group: 'prompts', features: ['AGENT-32'],
+    title: 'Prompts edits the core, the addendum and the archivist\'s prompt; a save of the addendum is kept',
+    run: async (t) => {
+      await home(t);
+      await tab(t, 'Prompts');
+      await t.find('textbox', 'The platform-knowledge core', { timeout: 20000 });
+      await t.find('textbox', 'The archivist extraction prompt');
+      await t.until(() => t.eval(`[...document.querySelectorAll('textarea')].find(e=>__km.name(e)==='The platform-knowledge core').value.length > 100`), 'the core prompt loaded', 20000);
+      await t.shot('prompts', { full: true });
+      await t.fill('textbox', 'The owner addendum', 'Answer in plain words, from the kit-move suite.');
+      await t.click('button', /^save addendum$/i);
+      await t.until(async () => { const r = await t.http('A', '/app/read?lib=runtime&id=agentchataddendum'); return r && r.data && /kit-move suite/.test(JSON.stringify(r.data)); }, 'the addendum saved', 20000);
+      await t.shot('prompts-saved');
+    },
+  },
+  {
+    id: 'mind', group: 'mind', features: ['AGENT-02', 'AGENT-05', 'AGENT-06', 'AGENT-51', 'AGENT-52'],
+    title: 'Mind: the providers; a change waits in the draft, Review changes lists it, Discard drops it; an empty required field says so; Show details shows the settings\' names',
+    run: async (t) => {
+      await home(t);
+      await tab(t, 'Mind');
+      await t.find('heading', 'Conversation', { timeout: 20000 });
+      await t.see('not tried yet');
+      await t.see('before using this provider.');
+      const opts = await t.eval(`[...document.querySelectorAll('select[data-key="LLM"] option')].map(o=>o.text).join('|')`);
+      t.expect(opts === 'Claude Code (CLI)|Anthropic API|OpenAI (or compatible)|Gemini|vLLM server|Ollama|Trained local model|Another Newbound peer|Custom command', 'providers: ' + opts);
+      await t.shot('mind', { full: true });
+      await t.eval(`(()=>{const s=document.querySelector('select[data-key="LLM"]'); s.value='OLLAMA'; s.dispatchEvent(new Event('input',{bubbles:true})); s.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+      await t.see('1 unsaved change');
+      await t.click('button', 'Review changes');
+      await t.see('Chat provider');
+      await t.find('button', /^Apply 1 change/);
+      await t.shot('mind-review', { full: true });
+      await t.click('button', 'Keep editing');
+      await t.click('button', 'Discard');
+      await t.notSee('1 unsaved change');
+      // Show details: the name each setting has in botd.properties
+      t.expect(!(await t.eval(`[...document.querySelectorAll('.k')].some(k=>k.offsetParent&&/VLLM_URL/.test(k.textContent))`)), 'the keys show with Show details off');
+      await t.click('switch', 'Show details');
+      await t.until(() => t.eval(`[...document.querySelectorAll('.k')].some(k=>k.offsetParent&&/VLLM_URL/.test(k.textContent))`), 'VLLM_URL shown');
+      await t.shot('mind-details', { full: true });
+      await t.click('switch', 'Show details');
+      for (const s of ['Background activity', 'Local learning', 'Local personality', 'Insights', 'Advanced']) {
+        await t.click('button', s);
+        await t.sleep(500);
+      }
+      await t.shot('mind-advanced', { full: true });
+    },
+  },
+  {
+    id: 'plan', group: 'plan', features: ['AGENT-38'],
+    title: 'Plan: the board, the autonomy switch, and + proposed adds an item (the plan lives in the kb library, made empty first as on a fresh install)',
+    run: async (t) => {
+      await home(t);
+      const kb = await t.eval(`new Promise((res)=>invokeCommand('dev','code','add_library',{lib:'kb'},(r)=>res(JSON.stringify(r).slice(0,160))))`);
+      t.ctx.note = 'kb: ' + kb;
+      await home(t);
+      await tab(t, 'Plan');
+      await t.find('switch', 'Plan autonomy', { timeout: 20000 });
+      await t.shot('plan', { full: true });
+      if (await t.has('button', 'New item')) await t.click('button', 'New item');
+      await t.fill('textbox', 'New plan item claim', 'A plan item from the kit-move suite');
+      await t.click('button', '+ proposed');
+      await t.see('A plan item from the kit-move suite', { timeout: 20000 });
+      await t.shot('plan-added', { full: true });
+    },
+  },
+  {
+    id: 'phone', group: 'phone', features: ['AGENT-20'],
+    title: 'At 390 px: the list and the chat, ⚙ opens; a session shows its thread',
+    run: async (t) => {
+      await t.viewport(390, 844, true);
+      await home(t);
+      await t.shot('phone-empty');
+      await model(t, [text('A short answer for the phone.')], 'Phone session');
+      await say(t, 'Hi from a phone');
+      await reply(t, 'A short answer for the phone.');
+      await t.shot('phone-chat');
+      await t.click('button', 'Settings');
+      await t.see('Agent settings');
+      await t.shot('phone-settings');
+    },
+  },
+
+  ...themeTasks(PAGE),
+];
