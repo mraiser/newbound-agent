@@ -978,15 +978,18 @@ me.ready = function () {
   ME.querySelector('.pl-autonomy-checkbox').addEventListener('change', function () {
     setAutonomy(this.checked);
   });
+  // the form opens in a popover from the app's page action (New item):
+  // its fields are read from the form, wherever it is
   ME.querySelector('.pl-add').addEventListener('submit', function (ev) {
     ev.preventDefault();
-    var claimEl = ME.querySelector('.pl-add-claim');
-    var detailEl = ME.querySelector('.pl-add-detail');
+    var form = this;
+    var claimEl = form.querySelector('.pl-add-claim');
+    var detailEl = form.querySelector('.pl-add-detail');
     var claim = claimEl.value.trim();
     if (!claim) return;
     note('filing…');
     send_add_item(claim, detailEl.value.trim(), '', null, function (r) {
-      if (r && r.status === 'ok') { claimEl.value = ''; detailEl.value = ''; note(''); load(); }
+      if (r && r.status === 'ok') { claimEl.value = ''; detailEl.value = ''; note(''); load(); form.dispatchEvent(new Event('pl-added')); }
       else note((r && r.msg) || 'add failed', true);
     });
   });

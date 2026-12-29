@@ -41,7 +41,6 @@
    },
    "code": [
     "agent.chat command agent.get_settings()",
-    "agent.chat element button.ag-tab “Mind”",
     "agent.chat element input",
     "agent.chat element input.mono",
     "agent.chat element select “CLI default default acceptEdits plan bypassPermissions”",
@@ -100,7 +99,6 @@
    "code": [
     "agent.chat command agent.get_settings()",
     "agent.chat command agent.set_setting(key,value)",
-    "agent.chat element button.ag-tab “Mind”",
     "agent.chat element button.mx-discard “Discard”",
     "agent.chat element button.mx-reviewbtn “Review changes”",
     "agent.chat handler change [data-pane=\"mind\"] .mx",
@@ -123,10 +121,8 @@
     "note": "*none*"
    },
    "code": [
-    "agent.chat element button.ag-details “Show details”",
     "agent.chat element input.cfg-filter “Filter settings”",
-    "agent.chat handler click .ag-details",
-    "agent.chat storage localStorage ag-mind-showkeys"
+    "agent.chat handler nb-details (document)"
    ],
    "parity": []
   },
@@ -253,9 +249,7 @@
     "agent.chat dynamic_call invokeCommand(l2, c2, m2)",
     "agent.chat handler click (toggle)",
     "agent.chat handler click button",
-    "agent.chat timer requestAnimationFrame  in clampVisually",
-    "app.alerts command app.exec()",
-    "app.alerts command app.exec(lib,id,args)"
+    "agent.chat timer requestAnimationFrame  in clampVisually"
    ],
    "parity": []
   },
@@ -276,9 +270,7 @@
     "agent.agentloop dynamic_call invokeCommand(l2, c2, m2)",
     "agent.agentloop dynamic_call json(c2, ...)",
     "agent.chat command app.exec()",
-    "agent.chat dynamic_call invokeCommand(l2, c2, m2)",
-    "app.alerts command app.exec()",
-    "app.alerts command app.exec(lib,id,args)"
+    "agent.chat dynamic_call invokeCommand(l2, c2, m2)"
    ],
    "parity": []
   },
@@ -305,10 +297,7 @@
     "agent.chat handler click (.onclick)",
     "agent.chat handler keydown (.onkeydown)",
     "agent.chat shortcut Enter",
-    "agent.chat shortcut Escape",
-    "agent.chat shortcut ctrl+Escape",
-    "app.alerts command app.exec()",
-    "app.alerts command app.exec(lib,id,args)"
+    "agent.chat shortcut Escape"
    ],
    "parity": []
   },
@@ -450,7 +439,6 @@
     "agent.chat command security.current_user()",
     "agent.chat dynamic_call json();\n        if (!w || (h && h.status === \"ok\")) w = h;\n      } catch (e) {\n        if (!w) w = { status: \"err\", ...)",
     "agent.chat dynamic_call json();\n      cookieUser = (h && h.status === \"ok\") ? (h.data ?? null) : null;\n    } catch (e) {}\n    const ck = (typeof window.getCookie === \"function\") ? window.getCookie(\"sessionid\") : null;\n    if (ck && ck !== window.sessionid && signedIn(cookieUser) &&\n        (!ownerName || userName(cookieUser) === ownerName)) {\n      window.sessionid = ck;\n    }\n                                                                              \n                                                                              \n                                                                             \n    if (!messages.length) {\n      if (signedIn((await userP()) ?? null)) clearSaveBanner(false);\n      return;\n    }\n    persist();\n  }\n                                                                           \n  document.addEventListener(\"visibilitychange\", ...)",
-    "agent.chat handler click (btn)",
     "agent.chat handler focus (window)",
     "agent.chat handler pagehide (window)",
     "agent.chat handler visibilitychange (document)",
@@ -509,8 +497,9 @@
    },
    "code": [
     "agent.chat command agent.session_index(op,id,arg)",
-    "agent.chat element button.ag-newsession “New session”",
-    "agent.chat handler click .ag-newsession"
+    "agent.chat handler click .nb-hdr-action",
+    "agent.chat handler nb-header-action (host)",
+    "agent.chat link ../app/asset/app/icons/ui/dark/add.svg"
    ],
    "parity": []
   },
@@ -555,16 +544,11 @@
    },
    "code": [
     "agent.chat command agent.session_search(query)",
-    "agent.chat element button.ag-ib “Search sessions”",
-    "agent.chat element input.ag-sess-q “Search sessions”",
-    "agent.chat handler blur .ag-sess-q",
-    "agent.chat handler click .ag-searchbtn",
     "agent.chat handler focus .ag-sess-q",
     "agent.chat handler input .ag-sess-q",
-    "agent.chat handler keydown (document)",
     "agent.chat handler keydown .ag-sess-q",
+    "agent.chat kit_api ui.pagefind",
     "agent.chat shortcut Escape",
-    "agent.chat shortcut alt+ctrl+meta+/",
     "agent.chat timer setTimeout sessQuery ? 250 : 0 in setSessQuery"
    ],
    "parity": []
@@ -738,7 +722,7 @@
     "note": "P \"after a reload the pad is empty\", \"the thread offers re-mount\", \"re-mount brings the control back\""
    },
    "code": [
-    "agent.chat element button.ag-pad-close “✕”",
+    "agent.chat element button.ag-pad-close “Close scratchpad”",
     "agent.chat element button.ag-padtoggle “Pad”",
     "agent.chat handler click (re)",
     "agent.chat handler click .ag-pad-close",
@@ -777,8 +761,6 @@
     "agent.chat command dev.read_control_facet(lib,ctl,facet)",
     "agent.chat dynamic_call code(<computed>)",
     "agent.chat dynamic_call json(c2, ...)",
-    "agent.chat element button.ag-tab “Memory”",
-    "agent.chat handler click (btn)",
     "agent.memory command dev.read_control_facet(lib,ctl,facet)"
    ],
    "parity": []
@@ -849,8 +831,12 @@
     "agent.chat element input.ag-rem-tags “Tags”",
     "agent.chat element select.ag-rem-conf “Confidence”",
     "agent.chat element textarea.ag-rem-detail “Detail”",
+    "agent.chat handler click .nb-hdr-action",
+    "agent.chat handler nb-header-action (host)",
     "agent.chat handler submit .ag-newdomain",
     "agent.chat handler submit .ag-remember",
+    "agent.chat kit_api ui.pop",
+    "agent.chat link ../app/asset/app/icons/ui/dark/add.svg",
     "agent.plan element input.pl-add-detail “Detail”"
    ],
    "parity": []
@@ -874,14 +860,12 @@
     "agent.chat command agent.consolidate()",
     "agent.chat command agent.log_turn(venue,ask,reply,tools,author)",
     "agent.chat command agent.queue_status()",
-    "agent.chat element button.ag-ib “Close”",
-    "agent.chat element button.ag-ib “Settings”",
     "agent.chat element button.ag-mindlink “All settings are in Mind ▸”",
     "agent.chat element button.ag-sweep “Sweep now”",
-    "agent.chat handler click (p.btn)",
     "agent.chat handler click .ag-mindlink",
-    "agent.chat handler click .ag-pop-x",
-    "agent.chat handler click .ag-sweep"
+    "agent.chat handler click .ag-sweep",
+    "agent.chat handler nb-header-settings (host)",
+    "agent.chat kit_api ui.pop"
    ],
    "parity": []
   },
@@ -912,7 +896,6 @@
     "agent.chat element button.ag-prompt-save “save addendum”",
     "agent.chat element button.ag-prompt-save “save archivist”",
     "agent.chat element button.ag-prompt-save “save core”",
-    "agent.chat element button.ag-tab “Prompts”",
     "agent.chat element textarea “The archivist extraction prompt”",
     "agent.chat element textarea “The owner addendum”",
     "agent.chat element textarea “The platform-knowledge core”",
@@ -1067,8 +1050,11 @@
     "note": "`test_cutover_contract`"
    },
    "code": [
-    "agent.chat element button.ag-tab “Plan”",
     "agent.chat element textarea.ag-rem-detail “Detail”",
+    "agent.chat handler click .nb-hdr-action",
+    "agent.chat handler nb-header-action (host)",
+    "agent.chat kit_api ui.pop",
+    "agent.chat link ../app/asset/app/icons/ui/dark/add.svg",
     "agent.plan command agent.add_item(dynamic)",
     "agent.plan command agent.board()",
     "agent.plan command agent.board_hash()",
@@ -2281,6 +2267,51 @@
   "agent.chat handler click (btn)": [
    "AGENT-19",
    "AGENT-27"
+  ],
+  "agent.chat link ../peer/index.html": "internal: Open Peers, in the \"needs a newer Newbound\" message (docs/kit.md)",
+  "agent.chat link ../app/index.html": "internal: All apps, in the \"needs a newer Newbound\" message (docs/kit.md)",
+  "agent.chat link ../app/asset/app/icons/ui/dark/add.svg": [
+   "AGENT-21",
+   "AGENT-30",
+   "AGENT-38"
+  ],
+  "agent.chat handler nb-header-tab (host)": "kit: the header's tabs (Chat, Memory, Prompts, Mind, Plan) switch the page (§X.3)",
+  "agent.chat handler nb-header-ready (document)": "internal: the page action and the phone path follow a header that comes late",
+  "agent.chat handler nb-header-settings (host)": [
+   "AGENT-31"
+  ],
+  "agent.chat handler click (host)": "kit: ? opens About Agent on the right (#help), as other apps open their help",
+  "agent.chat handler nb-header-action (host)": [
+   "AGENT-21",
+   "AGENT-30",
+   "AGENT-38"
+  ],
+  "agent.chat handler nb-details (document)": [
+   "AGENT-51"
+  ],
+  "agent.chat handler click .nb-hdr-action": [
+   "AGENT-21",
+   "AGENT-30",
+   "AGENT-38"
+  ],
+  "agent.chat handler change (ui.phone)": "internal: the phone layout (list first, a session full screen) follows the window",
+  "agent.chat handler nb-header-title (host)": "internal: on a phone, \"Agent\" (‹) goes back from a session to the list (§X.4)",
+  "agent.chat handler click .ag-sess-list": "internal: on a phone, a session row (or + on a group) opens the chat full screen",
+  "agent.chat handler keydown .ag-sess-list": "internal: on a phone, Enter on a session row opens the chat full screen",
+  "agent.chat timer setTimeout 8000 in ready": "internal: \"needs a newer Newbound\" when app.ui never calls uiReady (docs/kit.md)",
+  "agent.chat route #hash": "kit: #tab=… opens a tab and #help opens Agent help (ui.route); Newbound search jumps there",
+  "agent.chat kit_api ui.pagefind": [
+   "AGENT-23"
+  ],
+  "agent.chat kit_api ui.pop": [
+   "AGENT-30",
+   "AGENT-31",
+   "AGENT-38"
+  ],
+  "agent.chat kit_api ui.drawer": "kit: ? opens About Agent in the kit's drawer",
+  "agent.chat kit_api ui.route": "kit: the address (#tab=…, #help, #settings, #q=…), ui.route",
+  "agent.chat element button.ag-pad-close “Close scratchpad”": [
+   "AGENT-26"
   ]
  },
  "contracts": [

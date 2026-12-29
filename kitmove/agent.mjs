@@ -29,6 +29,7 @@ export const groups = {
   chat: { A: P },
   tools: { A: P },
   sessions: { A: P },
+  groups: { A: P },
   savefail: { A: P },
   memory: { A: P },
   prompts: { A: P },
@@ -45,7 +46,13 @@ const PAGE = '/agent/index.html';
 async function home(t, hash = '', opts = {}) {
   await t.open(PAGE + hash, { settle: 1500, ...opts });
   if (await t.has('button', 'Not now')) await t.click('button', 'Not now');
-  await t.find('textbox', 'Message the agent', { timeout: 20000 });
+  // the page's first view: the message box; on a phone after the move, the session list
+  await t.until(async () => (await t.has('textbox', 'Message the agent')) || (await t.has('textbox', 'Search sessions')), 'the page', 20000);
+}
+// On a phone after the move the list comes first: New session opens the chat.
+async function toChat(t) {
+  if (!(await t.has('textbox', 'Message the agent'))) await t.click('button', 'New session');
+  await t.find('textbox', 'Message the agent');
 }
 // A header tab: a tab before the move, the kit header's button after it.
 async function tab(t, name) {
@@ -305,6 +312,21 @@ export const tasks = [
     },
   },
   {
+    id: 'attach-send', group: 'tools', features: ['AGENT-16', 'AGENT-17'],
+    title: 'A text file attached with 📎 goes into the message the model gets',
+    run: async (t) => {
+      await home(t);
+      await model(t, [text('Got the file.')], 'File session');
+      await t.eval(`(()=>{const i=document.querySelector('input[type=file]'); const dt=new DataTransfer(); dt.items.add(new File(['hello from kitmove, inside a file'],'notes.txt',{type:'text/plain'})); i.files=dt.files; i.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+      await t.see('notes.txt');
+      await say(t, 'Read the attached file');
+      await reply(t, 'Got the file.');
+      const sent = await t.eval(`JSON.stringify((window.__kmFaked||[]).filter(f=>f.cmd==='chat_llm').map(f=>f.params))`);
+      t.expect(/hello from kitmove, inside a file/.test(sent), 'the file\'s text is not in the message the model got');
+      await t.shot('attach-sent');
+    },
+  },
+  {
     id: 'sessions', group: 'sessions', features: ['AGENT-22', 'AGENT-23', 'AGENT-24', 'AGENT-46'],
     title: 'A session\'s ⋯: Rename, Pin to top (under Pinned), Delete with Undo; Search sessions finds it by its words',
     run: async (t) => {
@@ -346,6 +368,39 @@ export const tasks = [
     },
   },
   {
+    id: 'groups', group: 'groups', features: ['AGENT-47', 'AGENT-48', 'AGENT-49'],
+    title: 'A session\'s ⋯ → Move to group → New group…; the group folds and unfolds; its ⋯ → Ungroup puts the session back',
+    run: async (t) => {
+      await home(t);
+      await model(t, [text('Grouped answer.')], 'Session to group');
+      await say(t, 'Put me in a group');
+      await reply(t, 'Grouped answer.');
+      await t.find('button', row('Session to group'), { timeout: 20000 });
+      await t.hover('button', row('Session to group'));
+      await t.click('button', 'More');
+      // the submenu opens on pointing, so a click toggles it shut: the keyboard way (→)
+      await t.eval(`[...document.querySelectorAll('[role=menuitem]')].find(e=>/^Move to group/.test(e.textContent)).focus()`);
+      await t.press('ArrowRight');
+      await t.click('menuitem', 'New group…');
+      await t.find('textbox', 'Group name');
+      await t.page.type('Kit group');
+      await t.press('Enter');
+      await t.find('button', /^Kit group/, { timeout: 15000 });
+      await t.shot('group', { full: true });
+      // fold, unfold
+      await t.click('button', /^Kit group/);
+      await t.gone('button', row('Session to group'));
+      await t.click('button', /^Kit group/);
+      await t.find('button', row('Session to group'));
+      // the group's ⋯ → Ungroup
+      await t.hover('button', /^Kit group/);
+      await t.click('button', 'Group menu');
+      await t.click('menuitem', 'Ungroup');
+      await t.gone('button', /^Kit group/);
+      await t.find('button', row('Session to group'));
+    },
+  },
+  {
     id: 'save-failed', group: 'savefail', features: ['AGENT-19'],
     title: 'A save that fails says "Not saved" with Retry',
     run: async (t) => {
@@ -380,6 +435,12 @@ export const tasks = [
       await t.click('button', /^remember$/i);
       await t.see('The kit-move suite remembered this.', { timeout: 20000 });
       await t.shot('memory-remembered');
+      // ✕, then "really forget?": the entry goes (a journaled edit)
+      const forget = `(()=>{const c=[...document.querySelectorAll('.ag-entry')].find(e=>e.innerText.includes('The kit-move suite remembered this.')); const b=c&&[...c.querySelectorAll('button')].find(b=>/^(✕|really forget\\?|Forget)$/.test(b.textContent.trim())); if(b) b.click(); return b?b.textContent.trim():'';})()`;
+      t.ctx.note = 'forget: ' + (await t.eval(forget));
+      await t.see('really forget?');
+      await t.eval(forget);
+      await t.until(async () => !(await t.eval(`[...document.querySelectorAll('.ag-entry')].some(e=>e.innerText.includes('The kit-move suite remembered this.'))`)), 'the entry forgotten', 20000);
     },
   },
   {
@@ -457,10 +518,19 @@ export const tasks = [
       await t.viewport(390, 844, true);
       await home(t);
       await t.shot('phone-empty');
+      await toChat(t);
       await model(t, [text('A short answer for the phone.')], 'Phone session');
       await say(t, 'Hi from a phone');
       await reply(t, 'A short answer for the phone.');
       await t.shot('phone-chat');
+      // after the move: the header's path is the way back to the list (‹)
+      if (await t.has('button', /^Back to/)) {
+        await t.click('button', /^Back to/);
+        await t.find('button', row('Phone session'));
+        await t.shot('phone-list');
+        await t.click('button', row('Phone session'));
+        await reply(t, 'A short answer for the phone.');
+      }
       await t.click('button', 'Settings');
       await t.see('Agent settings');
       await t.shot('phone-settings');
