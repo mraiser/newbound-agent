@@ -136,14 +136,15 @@ if let Some(root) = root {
             res.put_float("disk_free_gb", (b as f64 / 1073741824.0 * 10.0).round() / 10.0);
         }
     } else {
+        // df with an argv, no shell line around the path.
         let mut x2 = DataArray::new();
-        x2.push_string("bash");
-        x2.push_string("-c");
-        x2.push_string(&format!("df -k --output=avail '{}' 2>/dev/null | tail -1",
-                                probe.display()));
+        x2.push_string("df");
+        x2.push_string("-k");
+        x2.push_string("--output=avail");
+        x2.push_string(&probe.display().to_string());
         let r2 = system_call(x2);
         if r2.has("out") {
-            if let Ok(kb) = r2.get_string("out").trim().parse::<i64>() {
+            if let Ok(kb) = r2.get_string("out").trim().lines().last().unwrap_or("").trim().parse::<i64>() {
                 res.put_float("disk_free_gb",
                               (kb as f64 / 1048576.0 * 10.0).round() / 10.0);
             }

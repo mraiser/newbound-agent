@@ -111,19 +111,23 @@ if checkpoint != "stub" && backend == "nanochat" {
     if sentinel.exists() && nc.join("venv").exists() {
         nanochat_env = "ready".to_string();
     } else {
+        // NANOCHAT_REPO is a setting: only an https url, and it reaches git
+        // as one argument after `--`, never as shell text.
+        let repo_ok = repo.to_ascii_lowercase().starts_with("https://")
+            && !repo.chars().any(|c| c.is_whitespace() || c.is_control());
+        if !repo_ok {
+            return err(format!("NANOCHAT_REPO must be an https:// git url, got {:?}", repo));
+        }
         if nc.exists() { let _ = std::fs::remove_dir_all(&nc); }
-        let mut cmd = "set -e; cd ".to_string();
-        cmd += &deps.display().to_string();
-        cmd += &format!("; git clone {} nanochat", repo);
-        cmd += "; cd nanochat; python3 -m venv venv; source venv/bin/activate";
-        cmd += "; pip install --upgrade pip setuptools wheel";
-        cmd += "; python3 -c 'import tomllib; print(\"\\n\".join(tomllib.load(open(\"pyproject.toml\",\"rb\"))[\"project\"][\"dependencies\"]))' > .deps.txt";
-        cmd += "; pip install -r .deps.txt";
-        cmd += "; touch env_ready";
+        // Fixed script, values as positional args: $1 deps dir, $2 repo url.
+        let cmd = r#"set -e; cd -- "$1"; git clone -- "$2" nanochat; cd nanochat; python3 -m venv venv; source venv/bin/activate; pip install --upgrade pip setuptools wheel; python3 -c 'import tomllib; print("\n".join(tomllib.load(open("pyproject.toml","rb"))["project"]["dependencies"]))' > .deps.txt; pip install -r .deps.txt; touch env_ready"#;
         let mut x = DataArray::new();
         x.push_string("bash");
         x.push_string("-c");
-        x.push_string(&cmd);
+        x.push_string(cmd);
+        x.push_string("bash");
+        x.push_string(&deps.display().to_string());
+        x.push_string(&repo);
         let r = system_call(x);
         println!("BOOTSTRAP NANOCHAT ENV {}", r.to_string());
         if sentinel.exists() {
@@ -149,20 +153,16 @@ if checkpoint != "stub" && backend == "hf" {
         hf_env = "ready".to_string();
     } else {
         if hf.exists() { let _ = std::fs::remove_dir_all(&hf); }
-        let mut cmd = "set -e; mkdir -p ".to_string();
-        cmd += &hf.display().to_string();
-        cmd += &format!("; cd {}", hf.display());
-        cmd += "; python3 -m venv venv; source venv/bin/activate";
-        cmd += "; pip install --upgrade pip";
-        // some networks deny the pytorch CDN; PyPI's bundle imports
-        // fine on CPU boxes and is the honest fallback
-        cmd += "; if nvidia-smi -L >/dev/null 2>&1; then pip install torch; else pip install torch --index-url https://download.pytorch.org/whl/cpu || pip install torch; fi";
-        cmd += "; pip install transformers";
-        cmd += "; touch env_ready";
+        // Fixed script, the folder as a positional arg ($1).
+        // Some networks deny the pytorch CDN; PyPI's bundle imports
+        // fine on CPU boxes and is the honest fallback.
+        let cmd = r#"set -e; mkdir -p -- "$1"; cd -- "$1"; python3 -m venv venv; source venv/bin/activate; pip install --upgrade pip; if nvidia-smi -L >/dev/null 2>&1; then pip install torch; else pip install torch --index-url https://download.pytorch.org/whl/cpu || pip install torch; fi; pip install transformers; touch env_ready"#;
         let mut x = DataArray::new();
         x.push_string("bash");
         x.push_string("-c");
-        x.push_string(&cmd);
+        x.push_string(cmd);
+        x.push_string("bash");
+        x.push_string(&hf.display().to_string());
         let r = system_call(x);
         println!("BOOTSTRAP HF ENV {}", r.to_string());
         if sentinel.exists() {
@@ -222,15 +222,18 @@ if checkpoint != "stub" && backend == "nanochat" && nanochat_env != "install_fai
             // pair over ConnectX): nnodes=2,rank=<this node>,
             // master=IP:PORT,iface=<NCCL iface>. Empty = single node.
             let dist = prop("NANOCHAT_DIST", "");
-            let mut cmd = "cd ".to_string();
-            cmd += &modeldir.display().to_string();
-            cmd += &format!(
-                "; nohup bash train.sh '{}' '{}' '{}' '{}' >> train.log 2>&1 & echo $! > train.pid",
-                checkpoint, nc.display(), targs, dist);
+            // Fixed script, values as positional args:
+            // $1 model dir, $2 checkpoint, $3 clone, $4 train args, $5 dist.
             let mut x = DataArray::new();
             x.push_string("bash");
             x.push_string("-c");
-            x.push_string(&cmd);
+            x.push_string(r#"cd -- "$1" || exit 1; nohup bash train.sh "$2" "$3" "$4" "$5" >> train.log 2>&1 & echo $! > train.pid"#);
+            x.push_string("bash");
+            x.push_string(&modeldir.display().to_string());
+            x.push_string(&checkpoint);
+            x.push_string(&nc.display().to_string());
+            x.push_string(&targs);
+            x.push_string(&dist);
             let r = system_call(x);
             println!("BOOTSTRAP START TRAINING {}", r.to_string());
             training = "started".to_string();
@@ -277,11 +280,15 @@ if probe() {
         if let Ok(t) = r.into_string() {
             if let Ok(d) = DataObject::try_from_string(&t) {
                 if matches!(d.try_get_boolean("stale_script"), Ok(true)) {
-                    if let Ok(pid) = d.try_get_int("pid") {
+                    // pid comes from whatever answers on the service port:
+                    // only ever a real single process, never 0, 1 or -1.
+                    if let Some(pid) = d.try_get_int("pid").ok().filter(|p| *p > 1) {
                         let mut x = DataArray::new();
                         x.push_string("bash");
                         x.push_string("-c");
-                        x.push_string(&format!("kill {} 2>/dev/null; sleep 0.6", pid));
+                        x.push_string(r#"kill -- "$1" 2>/dev/null; sleep 0.6"#);
+                        x.push_string("bash");
+                        x.push_string(&pid.to_string());
                         let r = system_call(x);
                         println!("BOOTSTRAP RESTART STALE SERVICE pid {} {}", pid, r.to_string());
                         was_stale = true;
@@ -303,7 +310,7 @@ if was_stale || !probe() {
          "".to_string())
     } else {
         (nc.join("venv").join("bin").join("python").display().to_string(),
-         format!("PYTHONPATH='{}' ", nc.display()))
+         nc.display().to_string())
     };
     // Phase 6 trainer settings ride the launch line; a dead service
     // relaunch picks up botd changes without a rebuild.
@@ -323,15 +330,25 @@ if was_stale || !probe() {
     let engine_url = prop("MODEL_ENGINE_URL", "");
     let lora = prop("USER_LORA",
         "mode=on,rank=8,alpha=16,lr=1e-3,steps=200,slack=0.1,min_gain=0.01,guard=0.2,targets=c_q.c_v");
-    let mut cmd = "cd ".to_string();
-    cmd += &root.display().to_string();
-    cmd += &format!(
-        "; {}nohup '{}' runtime/agent/model/service.py --data-dir runtime/agent/model --port {} --checkpoint '{}' --backend {} --posture '{}' --ring-gb {} --headroom {} --placement '{}' --engine-url '{}' --train {} --mix '{}' --lr {} --gate '{}' --train-interval {} --user-gate '{}' --lora '{}' >> runtime/agent/model/service.log 2>&1 &",
-        envprefix, py, port, checkpoint, backend, posture, ring_gb, headroom, placement, engine_url, train, mix, lr, gate, interval, user_gate, lora);
+    // Fixed script, values as positional args: $1 root, $2 the
+    // PYTHONPATH (empty = leave unset), then the service's own argv.
     let mut x = DataArray::new();
     x.push_string("bash");
     x.push_string("-c");
-    x.push_string(&cmd);
+    x.push_string(r#"cd -- "$1" || exit 1; pp="$2"; shift 2; if [ -n "$pp" ]; then export PYTHONPATH="$pp"; fi; nohup "$@" >> runtime/agent/model/service.log 2>&1 &"#);
+    x.push_string("bash");
+    let argv: Vec<String> = vec![
+        root.display().to_string(), envprefix.clone(), py.clone(),
+        "runtime/agent/model/service.py".into(), "--data-dir".into(), "runtime/agent/model".into(),
+        "--port".into(), port.clone(), "--checkpoint".into(), checkpoint.clone(),
+        "--backend".into(), backend.clone(), "--posture".into(), posture,
+        "--ring-gb".into(), ring_gb, "--headroom".into(), headroom,
+        "--placement".into(), placement, "--engine-url".into(), engine_url,
+        "--train".into(), train, "--mix".into(), mix, "--lr".into(), lr,
+        "--gate".into(), gate, "--train-interval".into(), interval,
+        "--user-gate".into(), user_gate, "--lora".into(), lora,
+    ];
+    for a in &argv { x.push_string(a); }
     let r = system_call(x);
     println!("BOOTSTRAP LAUNCH MODEL SERVICE {}", r.to_string());
     // The service binds its port immediately and loads the scorer in

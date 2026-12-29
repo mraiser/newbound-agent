@@ -37,7 +37,7 @@ Command reference for the platform side: [dev.md](https://github.com/mraiser/new
 1. **Send** checks the user is signed in. If not, or if the last save failed, it shows the save banner and stops.
 2. Attachments upload through `agent.chat.upload` to `runtime/agent/uploads/<timestamp>-<name>`. The message gets an `[ATTACHED FILES …]` block with the paths. Text files up to 32 KB are inlined. Image paths go in the message's `images` array.
 3. The system message is rebuilt: the core prompt (`agent.prompts` `prompt` facet) + the chat shell + the tools prompt + the owner addendum (`runtime` record `agentchataddendum`).
-4. A `[CONTEXT]` user message carries the viewctx snapshot, which in the app is the `memory:index` fence.
+4. A `[CONTEXT]` user message carries the viewctx snapshot, which in the app is the `memory:index` fence. With `FOCUS_CONTEXT` on and a snapshot that names a library (and a control and command), `agentloop.focusPack` adds Atlas's context pack for that item (`atlas.atlas.context_text`, at most 6,000 characters, earlier items as its story). Old `[CONTEXT]` messages stay in the conversation, so the chat adds a pack only when the item changes. The Development ask row rebuilds its messages, so it adds one with every question. Switch off, nothing open or no Atlas: nothing is added.
 5. The session saves (`app.app.write` to the `runtime` library, over the websocket, falling back to HTTP).
 6. `chatTurn` loops up to `TOOL_BUDGET` rounds (default 10). Each round appends the memory pack to the system message and calls `chat_llm` with the whole conversation and the tool list: the meta-tools, the scratchpad tools, and the `DEFAULT_TOOLS` present in the catalog.
 7. Each tool call runs through `execTool`: the gate, then `invokeCommand` as the signed-in user. The result shows in full in the cell (cut at 20,000 characters) and goes back to the model cut at 4,000.
@@ -177,6 +177,7 @@ All in `runtime/agent/botd.properties`. **Mind** → **Advanced** lists them.
 | `CLAUDE_CODE_*` | `SYSTEM_MODE=replace`, `TIMEOUT=600`, `IDLE_TIMEOUT=1200`, `AUTO_ALLOW=on`, `ALLOW_API_KEY=off`, `CONTEXT=on`; others empty | The Claude Code arm |
 | `TOOL_BUDGET` | 10 in chat; 24 floor in `tool_loop` | Tool rounds per turn, capped at 1000 |
 | `AUTO_APPROVE_TOOLS` | off | Skips every chat confirm |
+| `FOCUS_CONTEXT` | off | Adds Atlas's context pack for the open item to chat and ask-row turns. Read on each turn |
 | `PLAN_AUTONOMY` | off | Runs the plan worker |
 | `MAX_PLAN_STEPS` | 20 | Steps per item before it waits |
 | `PLAN_STEPS_PER_HOUR` | no cap | Worker turns per hour |
@@ -254,5 +255,6 @@ Setup for every check unless it says otherwise: a disposable instance with the o
 | `AGENT-49` | Group ⋯ → **Rename** `Test2`; then **Ungroup** | Sessions under `Test2`; then back in the date list, none deleted | *none* |
 | `AGENT-50` | Start a session, chat once; rename another; chat | A few-word name after the first reply; the renamed one keeps its name | *none* |
 | `AGENT-51` | Turn on **Show details**; open **Mind** | Setting names (`LLM`, `ANTHROPIC_MODEL`, …) shown | *none* |
+| `AGENT-53` | **Mind** → **Conversation** → **Add context for what you have open** on; in Development open a command, open **session**, ask | The question's `[CONTEXT]` message ends with `# Focus: <lib.ctl.cmd>` and the pack; with the switch off it doesn't | *none* |
 
 Four features have automated checks. The chat, the gate and the providers have none.
