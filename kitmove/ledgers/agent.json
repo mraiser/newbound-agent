@@ -19,9 +19,10 @@
     "docs"
    ],
    "test": {
-    "status": "needs",
+    "status": "manual",
     "refs": [],
-    "note": "*none*"
+    "note": "*none*",
+    "why": "the suite’s every sandbox runs core without the agent overlay for every other app’s tasks (CHECKLIST “No AI”); unchanged by the move"
    },
    "code": [],
    "parity": []
@@ -57,9 +58,10 @@
     "docs"
    ],
    "test": {
-    "status": "needs",
+    "status": "manual",
     "refs": [],
-    "note": "*none*"
+    "note": "*none*",
+    "why": "needs a model server on this machine (Ollama or vLLM); the suite fakes the model: by hand"
    },
    "code": [
     "agent.chat element input.mono"
@@ -73,9 +75,10 @@
     "docs"
    ],
    "test": {
-    "status": "needs",
+    "status": "manual",
     "refs": [],
-    "note": "*none*"
+    "note": "*none*",
+    "why": "server side: agent.model.get_settings masks and set_setting refuses keys (Rust, unchanged by the move); the Mind task shows the key note: by hand with a real botd.properties"
    },
    "code": [
     "agent.chat command agent.get_settings()",
@@ -151,9 +154,10 @@
     "docs"
    ],
    "test": {
-    "status": "needs",
+    "status": "manual",
     "refs": [],
-    "note": "*none*"
+    "note": "*none*",
+    "why": "needs a second device with its own model (Another Newbound peer): by hand"
    },
    "code": [
     "agent.chat element input.mono",
@@ -168,9 +172,10 @@
     "docs"
    ],
    "test": {
-    "status": "needs",
+    "status": "manual",
     "refs": [],
-    "note": "*none*"
+    "note": "*none*",
+    "why": "needs a released local model (Trained local model): by hand"
    },
    "code": [],
    "parity": []
@@ -345,9 +350,10 @@
     "docs"
    ],
    "test": {
-    "status": "needs",
+    "status": "manual",
     "refs": [],
-    "note": "*none*"
+    "note": "*none*",
+    "why": "the move doesn’t touch this code (Agent’s own commands and the chat loop are the same); ten rounds of tool calls then a summary: by hand with a real model"
    },
    "code": [
     "agent.agentloop dynamic_call invokeCommand(l2, c2, m2)",
@@ -364,7 +370,8 @@
    "test": {
     "status": "tested",
     "refs": [
-     "browser: agent.mjs › attach"
+     "browser: agent.mjs › attach",
+     "browser: agent.mjs › attach-send"
     ],
     "note": "*none*"
    },
@@ -390,8 +397,10 @@
     "docs"
    ],
    "test": {
-    "status": "needs",
-    "refs": [],
+    "status": "tested",
+    "refs": [
+     "browser: agent.mjs › attach-send"
+    ],
     "note": "*none*"
    },
    "code": [
@@ -406,9 +415,10 @@
     "docs"
    ],
    "test": {
-    "status": "needs",
+    "status": "manual",
     "refs": [],
-    "note": "*none*"
+    "note": "*none*",
+    "why": "the alert fires only while the page is hidden (document.hidden), which headless Chrome doesn’t give a visible tab; app.alerts is core’s, unchanged: by hand"
    },
    "code": [
     "agent.chat command app.notify(alert)",
@@ -603,8 +613,10 @@
     "docs"
    ],
    "test": {
-    "status": "needs",
-    "refs": [],
+    "status": "tested",
+    "refs": [
+     "browser: agent.mjs › groups"
+    ],
     "note": "*none*"
    },
    "code": [
@@ -630,8 +642,10 @@
     "docs"
    ],
    "test": {
-    "status": "needs",
-    "refs": [],
+    "status": "tested",
+    "refs": [
+     "browser: agent.mjs › groups"
+    ],
     "note": "*none*"
    },
    "code": [
@@ -649,8 +663,10 @@
     "docs"
    ],
    "test": {
-    "status": "needs",
-    "refs": [],
+    "status": "tested",
+    "refs": [
+     "browser: agent.mjs › groups"
+    ],
     "note": "*none*"
    },
    "code": [
@@ -689,9 +705,10 @@
     "docs"
    ],
    "test": {
-    "status": "needs",
+    "status": "manual",
     "refs": [],
-    "note": "P \"stage answers with the rendered structure (props JSON may hold colons)\", \"eval drives the control: two clicks from 3 → 5\""
+    "note": "P \"stage answers with the rendered structure (props JSON may hold colons)\", \"eval drives the control: two clicks from 3 → 5\"",
+    "why": "the move doesn’t touch this code (Agent’s own commands and the chat loop are the same); the typed pad grant and the stage tools need a model that calls them: by hand"
    },
    "code": [
     "agent.stage command app.read(lib,id)",
@@ -772,9 +789,10 @@
     "docs"
    ],
    "test": {
-    "status": "needs",
+    "status": "manual",
     "refs": [],
-    "note": "*none*"
+    "note": "*none*",
+    "why": "the move doesn’t touch this code (Agent’s own commands and the chat loop are the same); an entry whose source changed needs a memory entry with a source hash and a later edit of that facet: by hand"
    },
    "code": [
     "agent.agentloop command dev.read_control_facet(lib,ctl,facet)",
@@ -913,9 +931,10 @@
     "docs"
    ],
    "test": {
-    "status": "needs",
+    "status": "manual",
     "refs": [],
-    "note": "*none*"
+    "note": "*none*",
+    "why": "starts the background sensors and executive (agent Rust, unchanged); the Mind task opens Background activity: by hand"
    },
    "code": [
     "agent.chat command agent.salience_log()",
@@ -936,9 +955,10 @@
     "docs"
    ],
    "test": {
-    "status": "needs",
+    "status": "manual",
     "refs": [],
-    "note": "*none*"
+    "note": "*none*",
+    "why": "a setting saved through Mind’s draft and Apply (tested in the mind task for Chat provider); the drive itself is server side: by hand"
    },
    "code": [
     "agent.chat command agent.set_drive(acts_per_hour)",
@@ -956,9 +976,10 @@
     "docs"
    ],
    "test": {
-    "status": "needs",
+    "status": "manual",
     "refs": [],
-    "note": "*none*"
+    "note": "*none*",
+    "why": "commits and pushes a real repository: by hand, never in a sandbox"
    },
    "code": [
     "agent.chat command agent.set_enabled(repo,enabled)",
@@ -979,9 +1000,10 @@
     "docs"
    ],
    "test": {
-    "status": "needs",
+    "status": "manual",
     "refs": [],
-    "note": "*none*"
+    "note": "*none*",
+    "why": "the local model service needs a GPU and a trained checkpoint: by hand"
    },
    "code": [
     "agent.chat command agent.bootstrap()",
@@ -1016,9 +1038,10 @@
     "docs"
    ],
    "test": {
-    "status": "needs",
+    "status": "manual",
     "refs": [],
-    "note": "*none*"
+    "note": "*none*",
+    "why": "the persona editor needs the local model’s corpus: by hand"
    },
    "code": [
     "agent.chat command agent.persona_read()",
@@ -1079,9 +1102,10 @@
     "docs"
    ],
    "test": {
-    "status": "needs",
+    "status": "manual",
     "refs": [],
-    "note": "*none*"
+    "note": "*none*",
+    "why": "the plan worker steps items with a real model: by hand"
    },
    "code": [
     "agent.chat command agent.set_setting(key,value)",
@@ -1114,9 +1138,10 @@
     "docs"
    ],
    "test": {
-    "status": "needs",
+    "status": "manual",
     "refs": [],
-    "note": "*none*"
+    "note": "*none*",
+    "why": "twenty worker steps on one item with a real model: by hand"
    },
    "code": [
     "agent.chat command agent.set_setting(key,value)"
@@ -1130,9 +1155,10 @@
     "docs"
    ],
    "test": {
-    "status": "needs",
+    "status": "manual",
     "refs": [],
-    "note": "*none*"
+    "note": "*none*",
+    "why": "the worker moving an item to completed needs a real model: by hand"
    },
    "code": [
     "agent.plan command agent.move_item(dynamic)"
@@ -1146,9 +1172,10 @@
     "docs"
    ],
    "test": {
-    "status": "needs",
+    "status": "manual",
     "refs": [],
-    "note": "*none*"
+    "note": "*none*",
+    "why": "the move doesn’t touch this code (Agent’s own commands and the chat loop are the same); + note on a card: by hand"
    },
    "code": [
     "agent.plan command agent.add_note(dynamic)",
@@ -1171,9 +1198,10 @@
     "docs"
    ],
    "test": {
-    "status": "needs",
+    "status": "manual",
     "refs": [],
-    "note": "`test_run_control_contract`"
+    "note": "`test_run_control_contract`",
+    "why": "pause, stop and resume act on a running worker step: by hand with a real model"
    },
    "code": [
     "agent.plan command agent.activity_history(dynamic)",
@@ -1196,9 +1224,10 @@
     "docs"
    ],
    "test": {
-    "status": "needs",
+    "status": "manual",
     "refs": [],
-    "note": "*none*"
+    "note": "*none*",
+    "why": "a Development plugin (agent.askrow), not part of the Agent page; unchanged by the move: by hand in Development"
    },
    "code": [],
    "parity": []
@@ -1210,9 +1239,10 @@
     "docs"
    ],
    "test": {
-    "status": "needs",
+    "status": "manual",
     "refs": [],
-    "note": "*none*"
+    "note": "*none*",
+    "why": "a Development plugin (agent.describebtn), not part of the Agent page; unchanged by the move: by hand in Development"
    },
    "code": [],
    "parity": []
@@ -1224,9 +1254,10 @@
     "docs"
    ],
    "test": {
-    "status": "needs",
+    "status": "manual",
     "refs": [],
-    "note": "*none*"
+    "note": "*none*",
+    "why": "needs Atlas and the Development ask row: by hand"
    },
    "code": [
     "agent.agentloop command atlas.context_text(focus,stack,budget,audience,nn_sessionid)",
