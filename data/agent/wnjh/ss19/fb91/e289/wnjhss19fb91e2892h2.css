@@ -645,14 +645,16 @@
 .ag-app .ag-entry-edit { font: 13px var(--mono); }
 .ag-app .ag-mem-journal { padding-top: 8px; }
 /* Remember… (the page action): the remember form in the kit's popover */
-.ag-remember { display: flex; flex-direction: column; gap: 8px; }
+.ag-remember { display: flex; flex-direction: column; gap: 8px; max-width: none; padding-top: 0; border-top: 0; }
 .ag-remember .lbl { margin: 0; font: 13px/1.5 var(--sans); letter-spacing: normal; text-transform: none;
   color: var(--text-dim); }
 .ag-remember input, .ag-remember select, .ag-remember textarea { width: 100%; min-height: 32px; padding: 4px 12px;
   border: 1px solid var(--line); border-radius: 8px; background: var(--ground); color: var(--text); font: 13px var(--sans); }
 .ag-remember input:focus, .ag-remember select:focus, .ag-remember textarea:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
-.ag-remember .ag-rem-row { display: flex; gap: 8px; }
+.ag-remember .ag-rem-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.ag-remember .ag-rem-row .ag-rem-tags { flex: 1 1 100%; }
 .ag-remember .ag-rem-conf { width: auto; }
+.ag-remember .ag-rem-row button { margin-left: auto; }
 .ag-remember button { flex: none; height: 32px; padding: 0 12px; border: 1px solid var(--accent); border-radius: 8px;
   background: transparent; color: var(--accent); font: 500 13px var(--sans); cursor: pointer; }
 .ag-remember button:hover { background: var(--accent-tint); }
