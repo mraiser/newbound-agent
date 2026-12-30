@@ -313,8 +313,20 @@ Your tool calls show as one-line notes in the drawer, and mutating commands stop
         field.spellcheck = false;
         box.appendChild(field);
       }
+      // a ticked box lets this command run without asking for the rest of this chat (New chat asks again)
+      const always = el("label", "nb-check-l pc-always");
+      const tick = el("input", "nb-check");
+      tick.type = "checkbox";
+      always.append(tick, el("span", "", "Don’t ask again in this chat"));
+      box.appendChild(always);
       const acts = el("div", "pc-acts");
-      const finish = (ok) => { acts.replaceWith(el("div", "pc-done", ok ? "Allowed" : "Not allowed")); if (field) field.disabled = true; done(ok); };
+      const finish = (ok) => {
+        const keep = !!ok && tick.checked;
+        always.remove();
+        acts.replaceWith(el("div", "pc-done", !ok ? "Not allowed" : keep ? "Allowed for the rest of this chat" : "Allowed"));
+        if (field) field.disabled = true;
+        done(!ok ? false : keep ? "always" : true);
+      };
       const yes = btn("nb-btn main", "Allow", () => finish(true));
       const no = btn("nb-btn quiet", "Not now", () => finish(false));
       if (field) {
@@ -333,7 +345,7 @@ Your tool calls show as one-line notes in the drawer, and mutating commands stop
       (field || yes).focus();
     });
   }
-  let askConfirmed = new Set();
+  let askConfirmed = new Set(), alwaysOK = new Set();
   async function execTool(call) {
     let args = {};
     try { args = call.arguments ? JSON.parse(call.arguments) : {}; } catch (e) { /* the raw string stays in the note */ }
@@ -360,10 +372,11 @@ Your tool calls show as one-line notes in the drawer, and mutating commands stop
     if (!target) return `ERROR: tool name "${name}" is not lib-ctl-cmd shaped`;
     const callText = `${target.lib}.${target.ctl}.${target.cmd}`;
     const entry = (await ensureCatalog()).find((t) => t.name === name);
-    if (loop.gateFor(name, entry) !== "auto") {
+    if (loop.gateFor(name, entry) !== "auto" && !alwaysOK.has(target.cmd)) {
       const ok = await askOK(target.cmd, callText, args, askConfirmed.has(target.cmd));
       if (!ok) { toolNote(callText, args, { error: true, output: "denied by the user" }); return "DENIED: the user declined this action. Continue without it."; }
       askConfirmed.add(target.cmd);
+      if (ok === "always") alwaysOK.add(target.cmd);
     }
     const env = await invokeP(target.lib, target.ctl, target.cmd, args);
     if (!env) { toolNote(callText, args, { error: true, output: "no answer" }); return "ERROR: no answer"; }
@@ -785,6 +798,7 @@ Your tool calls show as one-line notes in the drawer, and mutating commands stop
   function newChat() {
     if (turnBusy) return;
     messages = []; transcript = []; sessId = null; storedTitle = null; fromInfo = null;
+    alwaysOK = new Set();
     saveChain = Promise.resolve();
     attachments.splice(0); drawTray();
     input.value = ""; fit();

@@ -382,6 +382,39 @@ export const tasks = [
     },
   },
   {
+    id: 'tools-always', group: 'tools', features: [],
+    title: 'Don’t ask again in this chat: a ticked box lets that command run without asking for the rest of the chat; a new session asks again',
+    run: async (t) => {
+      await home(t);
+      await model(t, [toolCall('agent-chat-session_touch', { id: 'kitmove-none' }, 'a1'), text('Touched it once.')]);
+      await say(t, 'Touch a session');
+      await t.find('textbox', 'Type the command name to allow it', { timeout: 20000 });
+      t.expect((await t.state('button', 'run it')).disabled === true, 'run it works before the name is typed');
+      await t.click('textbox', 'Type the command name to allow it');
+      await t.page.type('session_touch');
+      await t.until(async () => !(await t.state('button', 'run it')).disabled, 'run it on once the name is typed', 5000);
+      // typed first, then the box ticked with the mouse, then the button: no going back to the field
+      await t.click('checkbox', 'Don’t ask again in this chat');
+      t.expect((await t.state('checkbox', 'Don’t ask again in this chat')).checked === true, 'the box did not tick');
+      await t.shot('always-ticked');
+      await t.click('button', 'run it');
+      await reply(t, 'Touched it once.');
+      await model(t, [toolCall('agent-chat-session_touch', { id: 'kitmove-none' }, 'a2'), text('Touched it without asking.')]);
+      await say(t, 'Touch it again');
+      await reply(t, 'Touched it without asking.');
+      t.expect(await t.eval(`document.querySelector('.ag-confirm').hidden`) === true, 'it asked again in the same chat');
+      await t.click('button', 'New session');
+      await model(t, [toolCall('agent-chat-session_touch', { id: 'kitmove-none' }, 'a3'), text('Asked again.')]);
+      await say(t, 'Touch it in a new session');
+      // asks again; the Agent app has always kept a typed name for the page, so it's the one-click card
+      await t.find('button', 'run it', { timeout: 20000 });
+      await t.see('run session_touch again?');
+      t.expect(!(await t.state('checkbox', 'Don’t ask again in this chat')).checked, 'the box came ticked');
+      await t.click('button', 'cancel');
+      await reply(t, 'Asked again.');
+    },
+  },
+  {
     id: 'attach-send', group: 'tools', features: ['AGENT-16', 'AGENT-17'],
     title: 'A text file attached with 📎 goes into the message the model gets',
     run: async (t) => {
@@ -786,6 +819,22 @@ export const tasks = [
     },
   },
   {
+    id: 'page-button-in-agent', group: 'pagechat', features: [],
+    title: 'The Agent app has the Agent button too (to ask about its own tabs); it opens the page chat beside the Agent app',
+    run: async (t) => {
+      await home(t);
+      await t.until(() => t.has('button', 'Agent'), 'the Agent button on Agent\'s own page', 10000);
+      const order = await t.eval(HDR_ORDER);
+      t.ctx.note = order;
+      t.expect(/help line agent( bell)? you$/.test(order), 'the Agent button is not after ?\'s line: ' + order);
+      await setUp(t, [text('The Mind tab holds the agent\'s settings.')]);
+      await openChat(t);
+      await ask(t, 'What is the Mind tab?');
+      await t.until(() => t.eval(`document.querySelector('.pc-log').innerText.includes('Mind tab holds')`), 'the reply', 15000);
+      await t.shot('in-agent-drawer');
+    },
+  },
+  {
     id: 'page-drawer', group: 'pagechat', features: [],
     title: 'The Agent button opens the page chat beside the page, mounted once; what was typed stays between opens; + New chat and Open in Agent in its head',
     run: async (t) => {
@@ -880,6 +929,36 @@ export const tasks = [
       await t.see('Not allowed');
       await t.until(() => t.eval(`document.querySelector('.pc-log').innerText.includes('you didn')`), 'the reply', 15000);
       await t.see('Didn’t run dev.code.add_library');
+    },
+  },
+  {
+    id: 'page-tools-always', group: 'pageturn', features: [],
+    title: 'The drawer: Don’t ask again in this chat lets a command run without asking for the rest of the chat; + New chat asks again',
+    run: async (t) => {
+      await pageOpen(t, '/security/index.html');
+      await setUp(t, [toolCall('agent-chat-session_touch', { id: 'kitmove-none' }, 'b1'), text('First touch.'),
+        toolCall('agent-chat-session_touch', { id: 'kitmove-none' }, 'b2'), text('Second touch, no asking.'),
+        toolCall('agent-chat-session_touch', { id: 'kitmove-none' }, 'b3'), text('New chat asked.')]);
+      await openChat(t);
+      await ask(t, 'Touch a session');
+      await t.find('textbox', 'Type session_touch to allow it', { timeout: 20000 });
+      await t.click('checkbox', 'Don’t ask again in this chat');
+      await t.click('textbox', 'Type session_touch to allow it');
+      await t.page.type('session_touch');
+      await t.shot('always-ticked');
+      await t.click('button', 'Allow');
+      await t.see('Allowed for the rest of this chat');
+      await t.until(() => t.eval(`document.querySelector('.pc-log').innerText.includes('First touch.')`), 'the first reply', 15000);
+      await ask(t, 'Again');
+      await t.until(() => t.eval(`document.querySelector('.pc-log').innerText.includes('Second touch, no asking.')`), 'the second reply', 15000);
+      t.expect(await t.eval(`document.querySelectorAll('.pc-conf').length`) === 1, 'it asked again in the same chat');
+      t.expect(await t.eval(`document.querySelector('.pc-log').innerText.split('Ran agent.chat.session_touch').length - 1`) >= 2, 'the second run is not in the chat');
+      await t.shot('always-ran');
+      await t.click('button', 'New chat');
+      await ask(t, 'In a new chat');
+      await t.find('textbox', 'Type session_touch to allow it', { timeout: 20000 });
+      await t.click('button', 'Not now');
+      await t.until(() => t.eval(`document.querySelector('.pc-log').innerText.includes('New chat asked.')`), 'the reply', 15000);
     },
   },
   {

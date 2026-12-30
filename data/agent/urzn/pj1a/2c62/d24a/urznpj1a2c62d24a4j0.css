@@ -75,6 +75,7 @@
 .pc-conf .pc-cm { font: 400 11px/16px var(--mono); color: var(--text-dim); margin: 0 0 var(--space-12); overflow-wrap: anywhere; }
 .pc-conf .nb-input { margin: 0 0 var(--space-12); }
 .pc-conf .pc-done { font-size: 13px; color: var(--text-dim); }
+.pc-conf .pc-always { margin: 0 0 var(--space-12); }
 .pc-from { display: flex; align-items: center; gap: var(--space-8); margin: 0 0 var(--space-16); font-size: 13px; color: var(--text-dim); }
 .pc-from::before, .pc-from::after { content: ""; flex: 1; height: 1px; background: var(--line-soft); }
 .pc-empty { padding: var(--space-24) var(--space-4) var(--space-8); }

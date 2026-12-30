@@ -358,6 +358,7 @@ async function init(host) {
     return w.length >= 24 ? w : cut;
   }
   let sessId = null;        // minted server-side on the first save
+  let alwaysOK = new Set(); // commands allowed for the rest of this chat (Don't ask again); new/open/fork clear it
   let customTitle = null;   // the user's rename, if any — always wins over sessTitle
   let storedTitle = null;   // the record's saved title (the agent's name for it, or an
                             // older fallback); kept so a save never changes a title
@@ -597,6 +598,7 @@ async function init(host) {
     const r = await invokeP("agent", "chat", "session_open", { id });
     const rec = (r.status === "ok" && r.data && r.data.data) ? r.data.data : null;
     sessId = id;
+    alwaysOK = new Set();
     pendingGroup = "";
     // opening a session inside a folded group unfolds that group
     const inGroup = sessIndex.find((x) => x.id === id);
@@ -634,6 +636,7 @@ async function init(host) {
   }
   function newSession(group) {
     sessId = null;
+    alwaysOK = new Set();
     customTitle = null;
     storedTitle = null;
     pendingGroup = typeof group === "string" ? group : "";
@@ -754,6 +757,7 @@ async function init(host) {
     const cells = copy(transcript.slice(0, mine ? i : i + 1)).filter((c) => c.kind !== "busy");
     // the fork is now the open session; the original's record isn't touched
     sessId = null;
+    alwaysOK = new Set();
     customTitle = null;
     storedTitle = "Fork of " + from.title;
     pendingGroup = group;
@@ -2017,8 +2021,17 @@ async function init(host) {
       const okBtn = confirmEl.querySelector(".ag-confirm-ok");
       input.hidden = lite;
       input.value = "";
-      const finish = (v) => { confirmEl.hidden = true; done(v); };
-      okBtn.hidden = !lite;
+      // a ticked box lets this command run without asking for the rest of this chat;
+      // the scratchpad's own ask (msg) has no box
+      const always = confirmEl.querySelector(".ag-confirm-always");
+      const tick = confirmEl.querySelector(".ag-confirm-tick");
+      always.hidden = !!msg;
+      tick.checked = false;
+      const finish = (v) => { confirmEl.hidden = true; done(v && !msg && tick.checked ? "always" : v); };
+      // the button shows in both: off until the name is typed (so a ticked box can be followed by a click)
+      okBtn.hidden = false;
+      okBtn.disabled = !lite;
+      input.oninput = () => { if (!lite) okBtn.disabled = input.value.trim() !== cmdName; };
       okBtn.onclick = () => finish(true);
       input.onkeydown = (ev) => {
         if (ev.key === "Enter") finish(input.value.trim() === cmdName);
@@ -2182,13 +2195,14 @@ async function init(host) {
     const callText = `${target.lib}.${target.ctl}.${target.cmd}`;
     const catalog = await ensureCatalog();
     const entry = catalog.find((t) => t.name === name);
-    if (agent.gateFor(name, entry) !== "auto") {
+    if (agent.gateFor(name, entry) !== "auto" && !alwaysOK.has(target.cmd)) {
       const confirmed = await askConfirm(target.cmd, askConfirmed.has(target.cmd));
       if (!confirmed) {
         toolCell(callText, args, { error: true, output: "denied by the user" });
         return "DENIED: the user declined this action. Continue without it.";
       }
       askConfirmed.add(target.cmd);
+      if (confirmed === "always") alwaysOK.add(target.cmd);
     }
     const result = await invoke(target.lib, target.ctl, target.cmd, args);
     if (result instanceof Error) {
