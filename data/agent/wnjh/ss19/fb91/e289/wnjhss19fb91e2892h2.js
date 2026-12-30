@@ -362,6 +362,8 @@ async function init(host) {
   let storedTitle = null;   // the record's saved title (the agent's name for it, or an
                             // older fallback); kept so a save never changes a title
   let pendingGroup = "";    // a new session started with a group's +: its group, set after the first save
+  let forkOf = null;        // a fork's origin, saved with it: {id, title, time, named}
+  let forkWait = false;     // a turn is running: Fork from here waits for its reply
   // the chat title bar: [Group ▸] Title, then "today 14:02 · 6 turns"
   const cbar = host.querySelector(".ag-cbar");
   function dayWord(t) {
@@ -420,7 +422,7 @@ async function init(host) {
     try {
       if (!messages.length) return;
       localStorage.setItem(bkKey(uname), JSON.stringify({
-        sessId, customTitle, storedTitle, time: Date.now(),
+        sessId, customTitle, storedTitle, fork: forkOf, time: Date.now(),
         messages, transcript: transcript.filter((c) => c.kind !== "busy") }));
     } catch (e) {}
   }
@@ -528,6 +530,7 @@ async function init(host) {
       username: signedIn(me2) ? userName(me2) : (ownerName || userName(me2)),
       title: customTitle || storedTitle || sessTitle(messages),
       ...(customTitle ? { custom_title: customTitle } : {}),
+      ...(forkOf ? { fork: forkOf } : {}),
       time: Date.now(),
       messages, transcript: transcript.filter((c) => c.kind !== "busy") };
     const rec = { lib: "runtime", id: sessId, readers: [], writers: [], data };
@@ -606,17 +609,30 @@ async function init(host) {
     if (lostReply) transcript.push({ kind: "note", text: "This reply wasn't saved.", time: Date.now() });
     customTitle = (rec && typeof rec.custom_title === "string" && rec.custom_title.trim()) ? rec.custom_title : null;
     storedTitle = (rec && typeof rec.title === "string" && rec.title.trim()) ? rec.title : null;
-    thread.replaceChildren();
-    for (const entry of transcript) thread.appendChild(cellEl(entry));
-    thread.scrollTop = thread.scrollHeight;
+    forkOf = (rec && rec.fork && typeof rec.fork === "object") ? rec.fork : null;
+    drawThread();
     updateCbar();
     await renderSessions();
+  }
+  // the thread from `transcript`: a fork's line on top, then the cells, then a hint
+  function drawThread(hint) {
+    thread.replaceChildren();
+    if (forkOf) thread.appendChild(forkLineEl());
+    for (const entry of transcript) thread.appendChild(cellEl(entry));
+    if (hint) {
+      const h = document.createElement("div");
+      h.className = "ag-hint ag-forkhint";
+      h.textContent = hint;
+      thread.appendChild(h);
+    }
+    thread.scrollTop = thread.scrollHeight;
   }
   function newSession(group) {
     sessId = null;
     customTitle = null;
     storedTitle = null;
     pendingGroup = typeof group === "string" ? group : "";
+    forkOf = null;
     clearSaveBanner(false);   // the banner belonged to the previous chat; its backup, if any, stays
     resetPad();
     messages = [];
@@ -635,6 +651,109 @@ async function init(host) {
     updateCbar();
     renderSessions();
     input.focus();
+  }
+  // ── Fork from here: a new session with this one's history up to a message,
+  // in the same group; this one stays exactly as it is. On a reply: everything
+  // up to and including it. On your own message: everything before it, and the
+  // message back in the box to change and send. The model gets the cut copy of
+  // `messages` on its next turn, so the fork really goes on from that point.
+  // What the agent did after it (files, commands) and what memory took from
+  // later turns isn't undone: a fork copies the conversation, not the world.
+  const FORK_TIP_REPLY = "New session with everything up to this reply. This one stays as it is.";
+  const FORK_TIP_MINE = "New session with everything before this message, and this message in the box to change. This one stays as it is.";
+  const FORK_TIP_WAIT = "Wait for the reply first";
+  const FORK_HINT_REPLY = "Type your next message. The agent names this session after its first reply.";
+  const FORK_HINT_MINE = "Change the message in the box and send it. The agent answers from the point you forked.";
+  // where user turn k (1 = the first) starts in msgs: its [CONTEXT] row when it
+  // has one, else its message. A turn's message is found by its text (the cell
+  // keeps the exact text sent); records where that fails fall back to counting.
+  const isTurnRow = (m) => m && m.role === "user" && !/^\[(CONTEXT|SNAPSHOT IMAGES)/.test(String(m.content ?? ""));
+  function turnStart(msgs, cells, k) {
+    const users = cells.filter((c) => c.kind === "user");
+    if (k > users.length) return msgs.length;
+    let j = -1;
+    for (let n = 0; n < k; n++) {
+      let f = -1;
+      for (let x = j + 1; x < msgs.length && f < 0; x++) if (msgs[x].role === "user" && msgs[x].content === users[n].text) f = x;
+      for (let x = j + 1; x < msgs.length && f < 0; x++) if (isTurnRow(msgs[x])) f = x;
+      if (f < 0) return msgs.length;
+      j = f;
+    }
+    const prev = msgs[j - 1];
+    return (prev && prev.role === "user" && /^\[CONTEXT\]/.test(String(prev.content ?? ""))) ? j - 1 : j;
+  }
+  function forkLineEl() {
+    const line = document.createElement("div");
+    line.className = "ag-forkline";
+    const s = document.createElement("span");
+    const b = document.createElement("b");
+    b.textContent = forkOf.title || "a session";
+    s.append("Forked from ", b);
+    if (forkOf.time) s.append(" at " + msgTime(forkOf.time));
+    line.appendChild(s);
+    const id = forkOf.id;
+    if (id) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "ag-forkback";
+      btn.textContent = "Open the original";
+      btn.addEventListener("click", () => {
+        if (!sessIndex.some((x) => x.id === id)) {
+          const gone = document.createElement("span");
+          gone.className = "ag-forkgone";
+          gone.textContent = "The original was deleted.";
+          btn.replaceWith(gone);
+          return;
+        }
+        openSession(id);
+      });
+      line.appendChild(btn);
+    }
+    return line;
+  }
+  async function forkAt(entry) {
+    if (forkWait || transcript.indexOf(entry) < 0) return;
+    await saveChain;                                   // the original's last save, and its id
+    const i = transcript.indexOf(entry);
+    if (i < 0 || forkWait) return;                     // another session opened meanwhile
+    const mine = entry.kind === "user";
+    const n = transcript.slice(0, i + 1).filter((c) => c.kind === "user").length;
+    const cut = turnStart(messages, transcript, mine ? n : n + 1);
+    const ix = sessId ? sessIndex.find((x) => x.id === sessId) : null;
+    const from = { id: sessId, title: cbar.querySelector(".ag-ctitle").textContent,
+      time: entry.time || Date.now(), named: false };
+    const group = sessId ? ((ix && ix.group) || "") : pendingGroup;
+    const copy = (v) => JSON.parse(JSON.stringify(v));
+    const keep = copy(messages.slice(0, cut));
+    const cells = copy(transcript.slice(0, mine ? i : i + 1)).filter((c) => c.kind !== "busy");
+    // the fork is now the open session; the original's record isn't touched
+    sessId = null;
+    customTitle = null;
+    storedTitle = "Fork of " + from.title;
+    pendingGroup = group;
+    forkOf = from;
+    clearSaveBanner(false);
+    resetPad();
+    messages = keep.length ? keep : [{ role: "system", content: "" }];
+    transcript = cells;
+    drawThread(mine ? FORK_HINT_MINE : FORK_HINT_REPLY);
+    if (mine) input.value = String(entry.typed ?? entry.text ?? "");
+    fitInput();
+    updateSend();
+    updateCbar();
+    input.focus();
+    // saved at once: it's in the list, in its group, before its first message
+    await persist();
+    const forkId = sessId;
+    ui.toast("Forked into a new session.", { action: "Undo", onAction: () => undoFork(forkId, from.id) });
+  }
+  // Undo: the fork goes, the original opens again
+  async function undoFork(forkId, origId) {
+    await saveChain;
+    if (forkId) await invokeP("agent", "chat", "session_index", { op: "delete", id: forkId, arg: "" });
+    if (!forkId || sessId === forkId) {
+      if (origId) await openSession(origId); else newSession();
+    } else await renderSessions();
   }
   // ── the session list (DESIGN.md §X.4): pinned first, then a date list —
   // today / yesterday / this week / older. Rows are 40px: title on the left,
@@ -1399,7 +1518,18 @@ async function init(host) {
           setTimeout(() => { cp.textContent = "Copy"; }, 1500);
         };
       }
-      for (const el of (entry.kind === "user" ? [cp, ts] : [ts, cp])) if (el) meta.appendChild(el);
+      let fk = null;
+      if (wantCopy && !entry.error) {
+        fk = document.createElement("button");
+        fk.type = "button";
+        fk.className = "ag-cell-fork";
+        fk.textContent = "Fork from here";
+        fk.dataset.tip = entry.kind === "user" ? FORK_TIP_MINE : FORK_TIP_REPLY;
+        fk.title = forkWait ? FORK_TIP_WAIT : fk.dataset.tip;
+        if (forkWait) fk.setAttribute("aria-disabled", "true");
+        fk.addEventListener("click", () => { if (fk.getAttribute("aria-disabled") !== "true") forkAt(entry); });
+      }
+      for (const el of (entry.kind === "user" ? [fk, cp, ts] : [ts, cp, fk])) if (el) meta.appendChild(el);
       metaEl = meta;
     }
     // per-code-block copy: each fenced block in a user/agent cell gets its
@@ -1697,11 +1827,11 @@ async function init(host) {
         sessId = bk.sessId || null;
         customTitle = bk.customTitle || null;
         storedTitle = bk.storedTitle || null;
+        forkOf = (bk.fork && typeof bk.fork === "object") ? bk.fork : null;
         resetPad();
         messages = bk.messages;
         transcript = (Array.isArray(bk.transcript) ? bk.transcript : []).filter((c) => c.kind !== "busy");
-        thread.replaceChildren();
-        for (const entry of transcript) thread.appendChild(cellEl(entry));
+        drawThread();
         transientNote("Restored a chat that hadn't been saved.");
         updateCbar();
         restored = true;
@@ -2106,6 +2236,13 @@ async function init(host) {
   let turnBusy = false;
   function updateSend() {
     sendBtn.disabled = turnBusy || (!input.value.trim() && !attachments.length);
+    if (forkWait !== turnBusy) {
+      forkWait = turnBusy;
+      for (const fk of thread.querySelectorAll(".ag-cell-fork")) {
+        if (forkWait) fk.setAttribute("aria-disabled", "true"); else fk.removeAttribute("aria-disabled");
+        fk.title = forkWait ? FORK_TIP_WAIT : fk.dataset.tip;
+      }
+    }
   }
   // the box grows with its text (up to 40% of the window); a height set with
   // the drag divider above it is its floor
@@ -2219,7 +2356,9 @@ async function init(host) {
       pushCell({ kind: "agent", text });
       noteReply(sigP, true);
       // the first good reply: the agent names the session (never awaited)
-      if (!customTitle && !storedTitle && transcript.filter((c) => c.kind === "user").length === 1) {
+      const forkFirst = !!(forkOf && !forkOf.named && !customTitle);
+      if (forkFirst || (!customTitle && !storedTitle && transcript.filter((c) => c.kind === "user").length === 1)) {
+        if (forkFirst) forkOf.named = true;
         nameSession(typed || message, text);
       }
       if (Date.now() - turnStart >= 30000) nbAlert("agent.reply", "Agent replied", text);

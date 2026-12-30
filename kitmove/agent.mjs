@@ -36,6 +36,9 @@ export const groups = {
   mind: { A: P },
   plan: { A: P },
   phone: { A: P },
+  fork: { A: P },
+  forkmine: { A: P },
+  forkwait: { A: P },
   ...themeRules,
 };
 
@@ -94,6 +97,34 @@ const row = (title) => new RegExp('^' + title.replace(/[.*+?^${}()|[\]\\]/g, '\\
 const pageState = (t) => async () => (await t.eval(`/needs a newer Newbound/.test(document.body.innerText)`)) ? 'message'
   : ((await t.has('textbox', 'Message the agent')) ? 'works' : null);
 const onKit = (t) => t.eval(`!!document.querySelector('[data-control^="app:header"]')`);
+// Fork from here, under the message holding these words: point at the message
+// (its meta row's words show on pointing), then click it. A new feature, so it
+// has no "before" to match and finds the message by its text.
+const msgPoint = (words, sel) => `(()=>{const m=[...document.querySelectorAll('.ag-msg')].find(e=>e.querySelector('.ag-cell-body').innerText.includes(${JSON.stringify(words)})); if(!m) return null; return __km.point(m.querySelector(${JSON.stringify(sel)}));})()`;
+async function forkFrom(t, words) {
+  const at = await t.eval(msgPoint(words, '.ag-cell'));
+  t.expect(at, 'no message with “' + words + '”');
+  await t.page.hover(at.x, at.y);
+  await t.sleep(300);
+  const pt = await t.eval(msgPoint(words, '.ag-cell-fork'));
+  t.expect(pt, 'no Fork from here under “' + words + '”');
+  await t.page.mouse(pt.x, pt.y);
+  await t.sleep(900);
+}
+// KITMOVE_FORK_THEME=half-light: the Fork tasks pick that theme first (for its pictures),
+// the way the You menu does (app.ui's ui.theme)
+async function forkTheme(t) {
+  const id = process.env.KITMOVE_FORK_THEME;
+  if (!id) return;
+  await t.eval(`(document.body.ui||{}).theme.set(${JSON.stringify(id)})`);
+  await t.until(() => t.eval(`document.documentElement.getAttribute('data-theme')===${JSON.stringify(id)}`), 'the theme ' + id);
+  await t.sleep(600);
+}
+// what the faked model was last sent (its messages), as text
+async function lastAsk(t) {
+  const f = (await t.page.faked()).filter((x) => /chat_llm/.test(String(x.cmd)));
+  return f.length ? JSON.stringify(f[f.length - 1].params) : '';
+}
 const focused = (t) => t.eval(`(()=>{const a=document.activeElement; return a ? (__km.name(a)||a.tagName) : ''})()`);
 
 export const tasks = [
@@ -534,6 +565,161 @@ export const tasks = [
       await t.click('button', 'Settings');
       await t.see('Agent settings');
       await t.shot('phone-settings');
+    },
+  },
+
+
+  // ---------------------------------------------------------------- Fork from here (new, not part of the move)
+  {
+    id: 'fork-reply', group: 'fork', features: [],
+    title: 'Fork from here on a reply: a new session in the same group with everything up to that reply; the toast with Undo; the model goes on from there; it\'s named after its first reply; the original is unchanged',
+    run: async (t) => {
+      await home(t);
+      await forkTheme(t);
+      await toChat(t);
+      await model(t, [text('Alpha answer.'), text('Beta answer.')], 'Fork source');
+      await say(t, 'Alpha question');
+      await reply(t, 'Alpha answer.');
+      await say(t, 'Beta question');
+      await reply(t, 'Beta answer.');
+      await t.find('button', row('Fork source'), { timeout: 20000 });
+      // into a group first, so the fork's group shows
+      await t.hover('button', row('Fork source'));
+      await t.click('button', 'More');
+      await t.eval(`[...document.querySelectorAll('[role=menuitem]')].find(e=>/^Move to group/.test(e.textContent)).focus()`);
+      await t.press('ArrowRight');
+      await t.click('menuitem', 'New group…');
+      await t.find('textbox', 'Group name');
+      await t.page.type('Fork group');
+      await t.press('Enter');
+      await t.find('button', /^Fork group/, { timeout: 15000 });
+      await t.shot('fork-before', { full: true });
+      await forkFrom(t, 'Alpha answer.');
+      await t.see('Forked into a new session.');
+      await t.find('button', 'Undo');
+      await t.see('Forked from Fork source');
+      await t.find('button', 'Open the original');
+      await t.see('Type your next message.');
+      t.expect(await threadHas(t, 'Alpha answer.'), 'the fork lost the reply it was made at');
+      t.expect(!(await threadHas(t, 'Beta question')), 'the fork still has the turn after its reply');
+      await t.find('button', row('Fork of Fork source'), { timeout: 15000 });
+      const inGroup = await t.eval(`(()=>{const r=[...document.querySelectorAll('.ag-srow')].find(e=>/^Fork of Fork source/.test(e.textContent)); let p=r&&r.previousElementSibling; while(p&&!p.classList.contains('ag-ghdr')) p=p.previousElementSibling; return p?p.textContent:'';})()`);
+      t.expect(/^Fork group/.test(inGroup), 'the fork isn\'t in the original\'s group (under “' + inGroup + '”)');
+      // where it sits (DESIGN.md §X.5): the fork line's words on the replies' text edge, its right
+      // edge on the bubbles', one 32 px line
+      const geo = await t.eval(`(()=>{const L=document.querySelector('.ag-forkline'), w=L.querySelector('span'), a=[...document.querySelectorAll('.ag-msg.them .ag-cell-body')][0], u=[...document.querySelectorAll('.ag-msg.me .ag-cell')][0], r=(e)=>e.getBoundingClientRect(), rg=document.createRange(); rg.selectNodeContents(a); const at=rg.getBoundingClientRect(); rg.selectNodeContents(w); const lt=rg.getBoundingClientRect(); return {lineText: Math.round(lt.left), replyText: Math.round(at.left), lineRight: Math.round(r(L).right), bubbleRight: Math.round(r(u).right), h: Math.round(r(L).height)};})()`);
+      t.ctx.note = JSON.stringify(geo);
+      t.expect(Math.abs(geo.lineText - geo.replyText) <= 1 && Math.abs(geo.lineRight - geo.bubbleRight) <= 1 && geo.h <= 33, 'the fork line is off the thread\'s edges: ' + JSON.stringify(geo));
+      await t.shot('fork-reply', { full: true });
+      // go on in the fork: the model gets everything up to the reply, and the new message
+      await model(t, [text('Gamma answer.')], 'Forked name');
+      await say(t, 'Gamma question');
+      await reply(t, 'Gamma answer.');
+      const sent = await lastAsk(t);
+      t.expect(sent.includes('Alpha question') && sent.includes('Alpha answer.') && sent.includes('Gamma question'), 'the model didn\'t get the fork\'s history');
+      t.expect(!sent.includes('Beta question') && !sent.includes('Beta answer.'), 'the model got the turn after the fork point');
+      await t.find('button', row('Forked name'), { timeout: 20000 });
+      await t.see('Forked from Fork source');
+      // the original, unchanged
+      await t.click('button', 'Open the original');
+      await reply(t, 'Beta answer.');
+      t.expect(!(await threadHas(t, 'Gamma')), 'the original changed');
+      t.expect(!(await t.has('button', 'Open the original')), 'the original shows a fork line');
+      // and the fork, reopened from the list, still knows where it came from
+      await t.click('button', row('Forked name'));
+      await reply(t, 'Gamma answer.');
+      await t.see('Forked from Fork source');
+    },
+  },
+  {
+    id: 'fork-mine', group: 'forkmine', features: [],
+    title: 'Fork from here on your own message: everything before it, and the message back in the box to change; Undo takes the fork away and opens the original',
+    run: async (t) => {
+      await home(t);
+      await forkTheme(t);
+      await toChat(t);
+      await model(t, [text('First reply here.'), text('Second reply here.')], 'Mine source');
+      await say(t, 'Ask one');
+      await reply(t, 'First reply here.');
+      await say(t, 'Ask two please');
+      await reply(t, 'Second reply here.');
+      await t.find('button', row('Mine source'), { timeout: 20000 });
+      await forkFrom(t, 'Ask two please');
+      await t.see('Forked into a new session.');
+      const box = await t.eval(`(document.querySelector('.ag-comp textarea')||{}).value`);
+      t.expect(box === 'Ask two please', 'the box holds “' + box + '”');
+      t.expect(await threadHas(t, 'First reply here.'), 'the fork lost the turn before');
+      t.expect(!(await threadHas(t, 'Second reply here.')) && !(await threadHas(t, 'Ask two please')), 'the fork kept the message it was made at');
+      await t.see('Change the message in the box and send it.');
+      await t.find('button', row('Fork of Mine source'), { timeout: 15000 });
+      t.expect(!(await t.state('button', 'Send')).disabled, 'Send is off with the message in the box');
+      await t.shot('fork-mine', { full: true });
+      await t.click('button', 'Undo');
+      await reply(t, 'Second reply here.');
+      await t.gone('button', row('Fork of Mine source'), { timeout: 15000 });
+      t.expect(!(await t.has('button', 'Open the original')), 'Undo left the fork open');
+    },
+  },
+  {
+    id: 'fork-wait', group: 'forkwait', features: [],
+    title: 'While a reply is on its way, Fork from here waits ("Wait for the reply first") and does nothing; after it, it works; it can be reached with the keyboard',
+    run: async (t) => {
+      await home(t);
+      await forkTheme(t);
+      await toChat(t);
+      await model(t, [text('Quick reply.')], 'Wait source');
+      await say(t, 'Quick ask');
+      await reply(t, 'Quick reply.');
+      await t.intercept([
+        { cmd: 'agent.chat_llm', action: 'fulfill', body: text('Slow reply.'), ms: 6000 },
+        { cmd: 'agent.ask_llm', action: 'fulfill', body: { status: 'ok', data: 'Wait source' } },
+      ]);
+      await say(t, 'Slow ask');
+      await t.sleep(600);
+      const st = await t.eval(`[...document.querySelectorAll('.ag-cell-fork')].map(b=>b.getAttribute('aria-disabled')+'|'+b.title)`);
+      t.expect(st.length >= 2 && st.every((x) => x === 'true|Wait for the reply first'), 'Fork from here doesn\'t wait: ' + JSON.stringify(st));
+      await forkFrom(t, 'Quick reply.');
+      t.expect(!(await t.eval(`/Forked into a new session/.test(document.body.innerText)`)), 'Fork worked while a reply was on its way');
+      await t.shot('fork-wait');
+      await reply(t, 'Slow reply.');
+      await t.sleep(300);
+      const st2 = await t.eval(`[...document.querySelectorAll('.ag-cell-fork')].map(b=>b.getAttribute('aria-disabled'))`);
+      t.expect(st2.every((x) => x === null), 'Fork from here still waits after the reply');
+      // the keyboard: from the message box, Shift+Tab back into the thread reaches the last reply's Fork from here
+      await t.click('textbox', 'Message the agent');
+      let name = '';
+      for (let i = 0; i < 6 && name !== 'Fork from here'; i++) { await t.press('Tab', 8); name = await focused(t); }
+      t.expect(name === 'Fork from here', 'Shift+Tab from the box doesn\'t reach Fork from here (got “' + name + '”)');
+      const op = await t.eval(`getComputedStyle(document.activeElement).opacity`);
+      t.expect(op === '1', 'Fork from here is focused but not shown (opacity ' + op + ')');
+      const rh = await t.eval(`Math.round(document.activeElement.getBoundingClientRect().height)`);
+      t.expect(rh <= 20, 'Fork from here is ' + rh + ' px tall: its ring is taller than its words');
+      await t.shot('fork-keyboard', { keepFocus: true });
+      await t.press('Enter');
+      await t.see('Forked into a new session.');
+      await t.see('Forked from Wait source');
+    },
+  },
+  {
+    id: 'fork-phone', group: 'forkmine', features: [], viewport: [390, 844, true],
+    title: 'At 390 px: Fork from here shows under each message without pointing (touch), and forks',
+    run: async (t) => {
+      await home(t);
+      await forkTheme(t);
+      await toChat(t);
+      await model(t, [text('Phone fork reply.')], 'Phone fork');
+      await say(t, 'Phone fork ask');
+      await reply(t, 'Phone fork reply.');
+      const vis = await t.eval(`matchMedia('(hover: none)').matches ? [...document.querySelectorAll('.ag-cell-fork')].map(b=>getComputedStyle(b).opacity) : 'hover'`);
+      t.ctx.note = 'hover:none ' + JSON.stringify(vis);
+      if (vis !== 'hover') t.expect(vis.length && vis.every((o) => o === '1'), 'Fork from here is hidden on a touch screen: ' + JSON.stringify(vis));
+      await t.shot('fork-phone');
+      const pt = await t.eval(msgPoint('Phone fork reply.', '.ag-cell-fork'));
+      await t.page.mouse(pt.x, pt.y);
+      await t.sleep(900);
+      await t.see('Forked into a new session.');
+      await t.see('Forked from Phone fork');
+      await t.shot('fork-phone-forked');
     },
   },
 
