@@ -39,6 +39,13 @@ export const groups = {
   fork: { A: P },
   forkmine: { A: P },
   forkwait: { A: P },
+  pagechat: { A: P },
+  pageturn: { A: P },
+  pagesees: { A: P },
+  pageattach: { A: P },
+  pageopen: { A: P },
+  pagehelp: { A: P },
+  pagelooks: { A: P },
   ...themeRules,
 };
 
@@ -126,6 +133,38 @@ async function lastAsk(t) {
   return f.length ? JSON.stringify(f[f.length - 1].params) : '';
 }
 const focused = (t) => t.eval(`(()=>{const a=document.activeElement; return a ? (__km.name(a)||a.tagName) : ''})()`);
+
+// ---- Agent in every screen: helpers
+// The header's right side as drawn, left to right
+const HDR_ORDER = `(() => {
+  const r = document.querySelector('.nb-hdr .nb-hdr-right');
+  const name = (e) => e.matches('.nb-hdr-gear') ? 'settings' : e.matches('.nb-hdr-help') ? 'help' : e.matches('.nb-hdr-addon') ? (e.dataset.addon === 'agent.chat' ? 'agent' : 'addon')
+    : e.matches('.nb-hdr-bell') ? 'bell' : e.matches('.nb-you') ? 'you' : /(^|\\s|-)vsep(\\s|$)/.test(e.className) ? 'line' : null;
+  return [...r.querySelectorAll('*')].filter((e) => name(e) && e.getClientRects().length > 0)
+    .sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left).map(name).join(' ');
+})()`;
+async function pageOpen(t, path) {
+  await t.open(path, { settle: 1500 });
+  await t.until(() => t.eval(`!!document.querySelector('.nb-hdr .nb-hdr-gear')`), 'the header', 15000);
+  if (await t.has('button', 'Not now')) { await t.click('button', 'Not now'); await t.sleep(300); }
+}
+// a model is set up (Anthropic with a model name); the answers are faked by model()
+async function setUp(t, answers, title = 'Test session') {
+  await t.intercept([{ cmd: 'agent.get_settings', action: 'fulfill', body: { status: 'ok', data: { settings: [{ key: 'LLM', value: 'ANTHROPIC', default: 'VLLM' }, { key: 'ANTHROPIC_MODEL', value: 'kitmove-model', default: '' }] } } },
+    ...(answers ? [{ cmd: 'agent.chat_llm', action: 'fulfill', seq: answers }, { cmd: 'agent.ask_llm', action: 'fulfill', body: { status: 'ok', data: title } }] : [])]);
+}
+async function openChat(t) {
+  await t.click('button', 'Agent', { settle: 1200 });
+  await t.find('dialog', 'Agent');
+  await t.until(() => t.eval(`!!document.querySelector('.nb-drawer .pc')`), 'the page chat in the drawer', 15000);
+  await t.sleep(400);
+}
+async function ask(t, words) {
+  await t.click('textbox', 'Ask the agent');
+  await t.page.type(words);
+  await t.sleep(200);
+  await t.press('Enter');
+}
 
 export const tasks = [
   // ---------------------------------------------------------------- one device, nothing changed
@@ -720,6 +759,279 @@ export const tasks = [
       await t.see('Forked into a new session.');
       await t.see('Forked from Phone fork');
       await t.shot('fork-phone-forked');
+    },
+  },
+
+  // ---------------------------------------------------------------- Agent in every screen (new)
+  // The header add-on (data/agent/_ASSETS/header.json): the Agent button in
+  // another app's header opens agent.pagechat in the drawer beside the page.
+  // Needs core's header add-ons (ui.version 8); the model is faked as above.
+  {
+    id: 'page-button', group: 'pagechat', features: [],
+    title: 'Agent in every screen: an admin gets the Agent button after ?\'s line in other apps\' headers; someone who isn\'t an admin doesn\'t',
+    run: async (t) => {
+      const seen = [];
+      for (const p of ['/security/index.html', '/app/index.html']) {
+        await pageOpen(t, p);
+        await t.until(() => t.has('button', 'Agent'), 'the Agent button in ' + p, 10000);
+        seen.push(p + ': ' + await t.eval(HDR_ORDER));
+      }
+      t.ctx.note = seen.join(' | ');
+      for (const x of seen) t.expect(/help line agent( bell)? you$/.test(x), 'the Agent button is not after ?\'s line: ' + x);
+      const list = await t.eval(`document.querySelector('.nb-hdr').parentElement.api.addons().map((a) => a.id + ' ' + a.control)`);
+      t.expect(JSON.stringify(list) === JSON.stringify(['agent.chat agent:pagechat']), 'addons(): ' + JSON.stringify(list));
+      const r = await t.http('A', '/app/header_addons', 'tester');
+      t.expect(r.status === 'ok' && !(r.data.list || []).some((a) => a.id === 'agent.chat'), 'a non-admin gets the Agent add-on: ' + JSON.stringify(r).slice(0, 200));
+      await t.shot('button');
+    },
+  },
+  {
+    id: 'page-drawer', group: 'pagechat', features: [],
+    title: 'The Agent button opens the page chat beside the page, mounted once; what was typed stays between opens; + New chat and Open in Agent in its head',
+    run: async (t) => {
+      await pageOpen(t, '/security/index.html');
+      await setUp(t);
+      await openChat(t);
+      await t.find('button', 'New chat');
+      await t.find('button', 'Open in Agent');
+      await t.find('textbox', 'Ask the agent');
+      t.expect(await t.eval(`document.documentElement.classList.contains('nb-beside')`), 'the drawer is not beside the page');
+      await t.see('Ask about');
+      await t.fill('textbox', 'Ask the agent', 'kept words');
+      await t.shot('open');
+      await t.click('button', 'Agent');
+      await t.gone('dialog', 'Agent');
+      await openChat(t);
+      t.expect(await t.eval(`__km.one('textbox', 'Ask the agent').value`) === 'kept words', 'the words typed were lost');
+      t.expect(await t.eval(`document.querySelectorAll('.pc').length`) === 1, 'the page chat mounted more than once');
+      t.expect(await t.eval(`document.querySelectorAll('.nb-drawer .pc-open').length`) === 1, 'Open in Agent is in the head more than once');
+    },
+  },
+  {
+    id: 'page-not-set-up', group: 'pagechat', features: [],
+    title: 'With no AI model set up the drawer says so, with Open Agent instead of the message box; Open Agent goes to Agent ▸ Mind',
+    run: async (t) => {
+      await pageOpen(t, '/security/index.html');
+      await t.intercept([{ cmd: 'agent.get_settings', action: 'fulfill', body: { status: 'ok', data: { settings: [{ key: 'LLM', value: '', default: 'VLLM' }, { key: 'VLLM_URL', value: '', default: '' }, { key: 'VLLM_MODEL', value: '', default: '' }] } } }]);
+      await openChat(t);
+      await t.see('Agent isn’t set up yet');
+      t.expect(!(await t.has('textbox', 'Ask the agent')), 'the message box shows while Agent isn\'t set up');
+      await t.shot('not-set-up');
+      await t.click('button', 'Open Agent', { settle: 2500 });
+      await t.until(() => t.eval(`location.pathname.startsWith('/agent/') && /tab=mind/.test(location.hash)`), 'Agent ▸ Mind', 15000);
+    },
+  },
+  {
+    id: 'page-turn', group: 'pageturn', features: [],
+    title: 'A turn from Security\'s page: thinking, the reply, the page\'s context in what the model got; saved as an Agent session with where it started, named after its first reply',
+    run: async (t) => {
+      await pageOpen(t, '/security/index.html');
+      await setUp(t, [text('Security is where you manage **people** and devices.')], 'What Security is for');
+      await openChat(t);
+      await ask(t, 'What is this page for?');
+      await t.until(() => t.eval(`(document.querySelector('.pc-log')||{innerText:''}).innerText.includes('Security is where you manage people')`), 'the reply', 20000);
+      const sent = await lastAsk(t);
+      t.expect(/\[CONTEXT\]/.test(sent) && /App: Security \(app id security\)/.test(sent), 'the page\'s context is not in what the model got: ' + sent.slice(0, 300));
+      t.expect(/page chat/.test(sent), 'the page chat\'s system words are not in what the model got');
+      await t.shot('answered');
+      const id = await t.until(() => t.eval(`(document.querySelector('.pc').parentElement.api||{}).session ? document.querySelector('.pc').parentElement.api.session() : null`), 'a session id', 15000);
+      const rec = await t.until(async () => { const r = await t.http('A', '/app/read?lib=runtime&id=' + encodeURIComponent(id)); return r.status === 'ok' && r.data && (r.data.transcript || []).some((c) => c.kind === 'agent') ? r.data : null; }, 'the saved reply', 15000);
+      t.expect(rec.from && rec.from.app === 'security' && rec.from.name === 'Security', 'no "started in" on the record: ' + JSON.stringify(rec.from));
+      t.expect((rec.transcript || []).some((c) => c.kind === 'user' && c.typed === 'What is this page for?'), 'the question is not saved');
+      // named after its first reply, in the record and in Agent's list
+      await t.until(async () => { const r = await t.http('A', '/app/read?lib=runtime&id=' + encodeURIComponent(id)); return r.status === 'ok' && r.data.title === 'What Security is for'; }, 'the session named', 15000);
+      const ix = await t.eval(`new Promise((res) => invokeCommand('agent', 'chat', 'session_index', { op: 'list', id: '', arg: '' }, (r) => res(((r.data || {}).list || []).filter((x) => x.id === ${JSON.stringify(id)}).map((x) => x.title))))`);
+      t.expect(JSON.stringify(ix) === JSON.stringify(['What Security is for']), 'Agent\'s list: ' + JSON.stringify(ix));
+      t.ctx.note = 'session ' + id + ' from ' + JSON.stringify(rec.from);
+    },
+  },
+  {
+    id: 'page-cant-reach', group: 'pageturn', features: [],
+    title: 'When the model can\'t be reached: the error with Try again, the question kept; Try again answers',
+    run: async (t) => {
+      await pageOpen(t, '/security/index.html');
+      await setUp(t, [{ status: 'err', msg: 'connection refused (kitmove)' }, text('Second try worked.')]);
+      await openChat(t);
+      await ask(t, 'Are you there?');
+      await t.see('Couldn’t get an answer');
+      await t.see('connection refused');
+      await t.see('Are you there?');
+      await t.shot('cant-reach');
+      await t.click('button', 'Try again');
+      await t.until(() => t.eval(`document.querySelector('.pc-log').innerText.includes('Second try worked.')`), 'the reply after Try again', 15000);
+      const sent = await lastAsk(t);
+      t.expect((sent.match(/Are you there\?/g) || []).length === 1, 'Try again sent the question twice: ' + sent.slice(0, 300));
+      await t.notSee('Couldn’t get an answer');
+    },
+  },
+  {
+    id: 'page-tools', group: 'pageturn', features: [],
+    title: 'A tool in the drawer: a read runs as a one-line note; a writing command waits for its typed name, Not now refuses',
+    run: async (t) => {
+      await pageOpen(t, '/security/index.html');
+      await setUp(t, [toolCall('dev-code-list_libraries', {}), toolCall('dev-code-add_library', { lib: 'kmnew' }, 'c2'), text('Listed them; you didn\'t want a new one.')]);
+      await openChat(t);
+      await ask(t, 'List the libraries, then add one');
+      await t.see('Ran dev.code.list_libraries');
+      await t.find('textbox', 'Type add_library to allow it');
+      t.expect((await t.state('button', 'Allow')).disabled === true, 'Allow works before the name is typed');
+      await t.shot('confirm');
+      await t.click('button', 'Not now');
+      await t.see('Not allowed');
+      await t.until(() => t.eval(`document.querySelector('.pc-log').innerText.includes('you didn')`), 'the reply', 15000);
+      await t.see('Didn’t run dev.code.add_library');
+    },
+  },
+  {
+    id: 'page-sees', group: 'pagesees', features: [],
+    title: 'It sees: folded to one line; open, the chips for the app, the address, how you got here and help; × leaves one out of the next question; Add back',
+    run: async (t) => {
+      await pageOpen(t, '/security/index.html');
+      await t.eval(`location.hash = 'q=a'`); await t.sleep(300);
+      await t.eval(`location.hash = 'q=b'`); await t.sleep(300);
+      await setUp(t, [text('First answer.'), text('Second answer.')]);
+      await openChat(t);
+      const fold = await t.eval(`document.querySelector('.pc-fold').innerText`);
+      t.expect(/It sees/i.test(fold) && /Security/.test(fold), 'the folded line: ' + fold);
+      await t.click('button', /^It sees/);
+      for (const n of ['Security', 'security#q=b', 'How you got here']) await t.find('button', n);
+      await t.click('button', 'How you got here');
+      await t.see('oldest first');
+      await t.shot('sees-open');
+      await t.click('button', 'Don’t send How you got here');
+      await t.gone('button', 'How you got here');
+      await t.find('button', 'Add back');
+      await ask(t, 'One');
+      await t.until(() => t.eval(`document.querySelector('.pc-log').innerText.includes('First answer.')`), 'the reply', 15000);
+      const sent = await lastAsk(t);
+      t.expect(/App: Security/.test(sent) && !/How they got here/.test(sent), 'the left-out part was sent, or the rest wasn\'t: ' + sent.slice(0, 400));
+      await t.click('button', 'Add back');
+      await t.find('button', 'How you got here');
+      await ask(t, 'Two');
+      await t.until(() => t.eval(`document.querySelector('.pc-log').innerText.includes('Second answer.')`), 'the reply', 15000);
+      t.expect(/How they got here/.test(await lastAsk(t)), 'Add back didn\'t put it back');
+    },
+  },
+  {
+    id: 'page-attach', group: 'pageattach', features: [],
+    title: 'Attach: a file from 📎 shows in the box and uploads with the question; a picture of the page and of a part of it are made in the browser',
+    run: async (t) => {
+      await pageOpen(t, '/security/index.html');
+      await setUp(t, [text('Got the file and the pictures.')]);
+      await openChat(t);
+      await t.click('button', 'Attach');
+      await t.find('menuitem', 'Picture of this page');
+      await t.find('menuitem', 'File from this computer…');
+      await t.shot('attach-menu');
+      await t.press('Escape');
+      t.expect(await t.has('dialog', 'Agent'), 'Escape on the menu closed the drawer');
+      await t.eval(`(()=>{const i=document.querySelector('.pc-file'); const dt=new DataTransfer(); dt.items.add(new File(['hello from kitmove, inside a file'],'notes.txt',{type:'text/plain'})); i.files=dt.files; i.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+      await t.see('notes.txt');
+      await t.find('button', 'Remove notes.txt');
+      await t.click('button', 'Attach');
+      await t.click('menuitem', 'Picture of this page');
+      const pic = await t.until(() => t.eval(`(()=>{const i=[...document.querySelectorAll('.pc-tray img')].find(x=>/^Picture of/.test(x.alt)); return i && i.complete && i.naturalWidth ? {w:i.naturalWidth,h:i.naturalHeight,name:i.alt} : (document.querySelector('.pc-big:not([hidden])')||{}).textContent||null;})()`), 'the picture of the page', 30000);
+      t.expect(typeof pic === 'object', 'no picture of the page: ' + pic);
+      const varied = await t.eval(`(()=>{const i=[...document.querySelectorAll('.pc-tray img')].find(x=>/^Picture of/.test(x.alt)); const c=document.createElement('canvas'); c.width=200; c.height=120; const g=c.getContext('2d'); g.drawImage(i,0,0,200,120); const d=g.getImageData(0,0,200,120).data; const s=new Set(); for(let k=0;k<d.length;k+=16) s.add(d[k]+','+d[k+1]+','+d[k+2]); return s.size;})()`);
+      t.expect(varied > 8, 'the picture of the page is blank (' + varied + ' colors)');
+      // the picture itself, full size, for the report
+      await t.eval(`(()=>{const i=[...document.querySelectorAll('.pc-tray img')].find(x=>/^Picture of/.test(x.alt)); const o=document.createElement('div'); o.id='km-pic'; o.style.cssText='position:fixed;inset:0;z-index:99999;background:#000;display:grid;place-items:center'; const im=new Image(); im.src=i.src; im.style.cssText='max-width:100%;max-height:100%;outline:2px solid red'; o.appendChild(im); document.body.appendChild(o);})()`);
+      await t.shot('page-picture');
+      await t.eval(`document.getElementById('km-pic').remove()`);
+      await t.click('button', 'Attach');
+      await t.click('menuitem', 'Picture of part of the page…');
+      await t.see('Drag over the part to send');
+      await t.page.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 100, y: 80 });
+      await t.page.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: 100, y: 80, button: 'left', clickCount: 1 });
+      for (const [x, y] of [[200, 140], [300, 200], [420, 260]]) await t.page.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, button: 'left', buttons: 1 });
+      await t.page.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 420, y: 260, button: 'left', clickCount: 1 });
+      const part = await t.until(() => t.eval(`(()=>{const i=[...document.querySelectorAll('.pc-tray img')].find(x=>/^Part of/.test(x.alt)); return i && i.complete && i.naturalWidth ? {w:i.naturalWidth,h:i.naturalHeight} : null;})()`), 'the picture of part of the page', 30000);
+      t.expect(Math.abs(part.w / part.h - 320 / 180) < 0.1, 'the part\'s picture isn\'t the box dragged: ' + JSON.stringify(part));
+      await t.shot('attached');
+      await ask(t, 'Look at these');
+      await t.until(() => t.eval(`document.querySelector('.pc-log').innerText.includes('Got the file and the pictures.')`), 'the reply', 30000);
+      const sent = await lastAsk(t);
+      t.expect(/ATTACHED FILES/.test(sent) && /hello from kitmove, inside a file/.test(sent), 'the file did not go with the question');
+      t.expect((sent.match(/\.png/g) || []).length >= 2 && /images/.test(sent), 'the pictures did not go with the question: ' + sent.slice(0, 300));
+      t.ctx.note = 'page ' + JSON.stringify(pic) + ' part ' + JSON.stringify(part) + ' colors ' + varied;
+    },
+  },
+  {
+    id: 'page-open-in-agent', group: 'pageopen', features: [],
+    title: 'Open in Agent: the chat opens in the Agent app as its session, with "Started in Security" and Back there; agent#session=<id> opens a session by itself',
+    run: async (t) => {
+      await pageOpen(t, '/security/index.html');
+      await setUp(t, [text('An answer to carry over.')], 'Carried over');
+      await openChat(t);
+      await ask(t, 'Carry this over');
+      await t.until(() => t.eval(`document.querySelector('.pc-log').innerText.includes('An answer to carry over.')`), 'the reply', 20000);
+      const id = await t.eval(`document.querySelector('.pc').parentElement.api.session()`);
+      await t.click('button', 'Open in Agent', { settle: 2500 });
+      await t.until(() => t.eval(`location.pathname.startsWith('/agent/')`), 'the Agent app', 15000);
+      await reply(t, 'An answer to carry over.');
+      await t.see('Started in Security');
+      t.expect(!/session=/.test(await t.eval('location.hash')), 'the address still says #session after opening it');
+      await t.shot('in-agent');
+      // a second session, then #session=<the first> opens the first again
+      await t.click('button', 'New session');
+      await t.notSee('An answer to carry over.');
+      await t.eval(`location.hash = 'session=' + ${JSON.stringify(JSON.stringify(id))}.slice(1,-1)`);
+      await reply(t, 'An answer to carry over.');
+      await t.click('button', 'Back there', { settle: 2500 });
+      await t.until(() => t.eval(`location.pathname.startsWith('/security/')`), 'back in Security', 15000);
+      t.ctx.note = 'session ' + id;
+    },
+  },
+  {
+    id: 'page-help-swap', group: 'pagehelp', features: [],
+    title: 'Help ↔ Agent: ? has Ask the agent; it swaps the drawer to the chat with ← Help, which goes back to the same help section',
+    run: async (t) => {
+      await pageOpen(t, '/app/index.html');
+      await setUp(t);
+      await t.click('link', 'Help', { settle: 1200 }).catch(async () => { await t.click('button', 'Help', { settle: 1200 }); });
+      await t.find('dialog', /help$/i);
+      const sec = await t.eval(`location.hash`);
+      await t.find('button', 'Ask the agent');
+      await t.shot('help-ask');
+      await t.click('button', 'Ask the agent', { settle: 1200 });
+      await t.find('dialog', 'Agent');
+      await t.gone('dialog', /help$/i);
+      await t.find('button', 'Back to help');
+      await t.find('textbox', 'Ask the agent');
+      t.expect(await t.eval(`document.activeElement === __km.one('textbox', 'Ask the agent')`), 'the message box does not have the keyboard');
+      await t.shot('from-help');
+      await t.click('button', 'Back to help', { settle: 1200 });
+      await t.find('dialog', /help$/i);
+      await t.gone('dialog', 'Agent');
+      t.ctx.note = 'help at ' + sec + ', back at ' + await t.eval('location.hash');
+      t.expect(await t.eval('location.hash') === sec, 'help came back at another section: ' + sec + ' → ' + await t.eval('location.hash'));
+      await t.click('button', 'Agent', { settle: 1000 });
+      t.expect(!(await t.has('button', 'Back to help')), '← Help shows when the chat was not opened from help');
+    },
+  },
+  {
+    id: 'page-looks', group: 'pagelooks', features: [], timeout: 300,
+    title: 'Pictures: the page chat answered, in Graphite and Half-Light, at 1440 and 390 px',
+    run: async (t) => {
+      const out = [];
+      for (const theme of ['graphite', 'half-light']) {
+        for (const [w, h, phone] of [[1440, 900, false], [390, 844, true]]) {
+          await t.viewport(w, h, phone);
+          await pageOpen(t, '/security/index.html');
+          await t.eval(`(document.body.ui||{}).theme.set(${JSON.stringify(theme)})`);
+          await t.until(() => t.eval(`document.documentElement.getAttribute('data-theme')===${JSON.stringify(theme)}`), 'the theme ' + theme);
+          await setUp(t, [text('Security is where you manage **people**, their groups and the devices that may connect.\n\n- People: who signs in\n- Groups: what each one opens')], 'Looks');
+          await openChat(t);
+          await t.shot(`${theme}-${w}-empty`);
+          await t.click('button', /^It sees/);
+          await ask(t, 'What is this page for?');
+          await t.until(() => t.eval(`document.querySelector('.pc-log').innerText.includes('Groups: what each one opens')`), 'the reply', 20000);
+          await t.shot(`${theme}-${w}-answered`);
+          out.push(theme + ' ' + w);
+        }
+      }
+      await t.viewport(1440, 900, false);
+      t.ctx.note = out.join(', ');
     },
   },
 
