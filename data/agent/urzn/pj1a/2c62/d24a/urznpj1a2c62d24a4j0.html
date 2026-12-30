@@ -1,0 +1,34 @@
+<!-- The Agent page chat: the header add-on's drawer (data/agent/_ASSETS/header.json).
+     agentloop rides as a hidden child, as in askrow: its api is ready before me.ready. -->
+<div class="data-control" data-control="agent:agentloop" hidden></div>
+<div class="pc" aria-label="Agent">
+  <div class="pc-sees"></div>
+  <div class="pc-log" role="log" aria-label="Chat with the agent" aria-live="polite"></div>
+  <div class="pc-setup" hidden>
+    <div class="pc-et">Agent isn’t set up yet</div>
+    <p class="pc-es">Pick the AI model it uses in the Agent app first. Every page works the same without it.</p>
+    <button type="button" class="nb-btn secondary pc-openagent">Open Agent</button>
+  </div>
+  <div class="pc-comp">
+    <div class="pc-menu" role="menu" hidden>
+      <button type="button" role="menuitem" data-att="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><rect x="8" y="9" width="8" height="6" rx="1"/></svg>Picture of this page</button>
+      <button type="button" role="menuitem" data-att="area"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M12 9v6M9 12h6"/></svg>Picture of part of the page…</button>
+      <div class="pc-sep"></div>
+      <button type="button" role="menuitem" data-att="file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/></svg>File from this computer…</button>
+      <div class="pc-sep"></div>
+      <div class="pc-tip">Or drop files here, or paste a picture with Ctrl V.</div>
+    </div>
+    <div class="pc-box">
+      <div class="pc-tray" hidden></div>
+      <p class="pc-big" hidden></p>
+      <textarea class="pc-input" rows="1" placeholder="Ask about this page" aria-label="Ask the agent"></textarea>
+      <div class="pc-row">
+        <button type="button" class="nb-ib pc-clip" aria-label="Attach" title="Attach a picture or file" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m20 11.5-7.6 7.6a5 5 0 0 1-7.1-7.1l8-8a3.3 3.3 0 0 1 4.7 4.7l-8 8a1.7 1.7 0 0 1-2.4-2.4l7.3-7.3"/></svg></button>
+        <span class="pc-saved">Saved in the Agent app</span>
+        <button type="button" class="nb-btn main pc-send" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>Send</button>
+      </div>
+    </div>
+    <input type="file" class="pc-file" multiple hidden>
+  </div>
+  <div class="pc-drop" aria-hidden="true">Drop to attach<span>Pictures and files go with your next question</span></div>
+</div>
