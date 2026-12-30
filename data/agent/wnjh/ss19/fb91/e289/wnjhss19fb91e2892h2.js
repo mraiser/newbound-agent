@@ -358,11 +358,14 @@ async function init(host) {
     return w.length >= 24 ? w : cut;
   }
   let sessId = null;        // minted server-side on the first save
+  let alwaysOK = new Set(); // commands allowed for the rest of this chat (Don't ask again); new/open/fork clear it
   let customTitle = null;   // the user's rename, if any — always wins over sessTitle
   let storedTitle = null;   // the record's saved title (the agent's name for it, or an
                             // older fallback); kept so a save never changes a title
   let pendingGroup = "";    // a new session started with a group's +: its group, set after the first save
   let forkOf = null;        // a fork's origin, saved with it: {id, title, time, named}
+  // where a page chat started (agent.pagechat, the header's drawer): {app, name, address, item, t}
+  let fromOf = null;
   let forkWait = false;     // a turn is running: Fork from here waits for its reply
   // the chat title bar: [Group ▸] Title, then "today 14:02 · 6 turns"
   const cbar = host.querySelector(".ag-cbar");
@@ -531,6 +534,7 @@ async function init(host) {
       title: customTitle || storedTitle || sessTitle(messages),
       ...(customTitle ? { custom_title: customTitle } : {}),
       ...(forkOf ? { fork: forkOf } : {}),
+      ...(fromOf ? { from: fromOf } : {}),
       time: Date.now(),
       messages, transcript: transcript.filter((c) => c.kind !== "busy") };
     const rec = { lib: "runtime", id: sessId, readers: [], writers: [], data };
@@ -594,6 +598,7 @@ async function init(host) {
     const r = await invokeP("agent", "chat", "session_open", { id });
     const rec = (r.status === "ok" && r.data && r.data.data) ? r.data.data : null;
     sessId = id;
+    alwaysOK = new Set();
     pendingGroup = "";
     // opening a session inside a folded group unfolds that group
     const inGroup = sessIndex.find((x) => x.id === id);
@@ -610,6 +615,7 @@ async function init(host) {
     customTitle = (rec && typeof rec.custom_title === "string" && rec.custom_title.trim()) ? rec.custom_title : null;
     storedTitle = (rec && typeof rec.title === "string" && rec.title.trim()) ? rec.title : null;
     forkOf = (rec && rec.fork && typeof rec.fork === "object") ? rec.fork : null;
+    fromOf = (rec && rec.from && typeof rec.from === "object" && rec.from.app) ? rec.from : null;
     drawThread();
     updateCbar();
     await renderSessions();
@@ -618,6 +624,7 @@ async function init(host) {
   function drawThread(hint) {
     thread.replaceChildren();
     if (forkOf) thread.appendChild(forkLineEl());
+    if (fromOf) thread.appendChild(fromLineEl());
     for (const entry of transcript) thread.appendChild(cellEl(entry));
     if (hint) {
       const h = document.createElement("div");
@@ -629,10 +636,12 @@ async function init(host) {
   }
   function newSession(group) {
     sessId = null;
+    alwaysOK = new Set();
     customTitle = null;
     storedTitle = null;
     pendingGroup = typeof group === "string" ? group : "";
     forkOf = null;
+    fromOf = null;
     clearSaveBanner(false);   // the banner belonged to the previous chat; its backup, if any, stays
     resetPad();
     messages = [];
@@ -711,6 +720,26 @@ async function init(host) {
     }
     return line;
   }
+  // a page chat's first line: the page it started on, and the way back there
+  function fromLineEl() {
+    const line = document.createElement("div");
+    line.className = "ag-forkline ag-fromline";
+    const s = document.createElement("span");
+    const b = document.createElement("b");
+    b.textContent = [fromOf.name || fromOf.app, fromOf.item].filter(Boolean).join(" ▸ ");
+    s.append("Started in ", b);
+    if (fromOf.t) s.append(" at " + msgTime(fromOf.t));
+    line.appendChild(s);
+    if (/^[A-Za-z0-9_.-]+$/.test(String(fromOf.app))) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "ag-forkback";
+      btn.textContent = "Back there";
+      btn.addEventListener("click", () => ui.go(fromOf.app + (fromOf.address ? "#" + fromOf.address : "")));
+      line.appendChild(btn);
+    }
+    return line;
+  }
   async function forkAt(entry) {
     if (forkWait || transcript.indexOf(entry) < 0) return;
     await saveChain;                                   // the original's last save, and its id
@@ -728,10 +757,12 @@ async function init(host) {
     const cells = copy(transcript.slice(0, mine ? i : i + 1)).filter((c) => c.kind !== "busy");
     // the fork is now the open session; the original's record isn't touched
     sessId = null;
+    alwaysOK = new Set();
     customTitle = null;
     storedTitle = "Fork of " + from.title;
     pendingGroup = group;
     forkOf = from;
+    fromOf = null;
     clearSaveBanner(false);
     resetPad();
     messages = keep.length ? keep : [{ role: "system", content: "" }];
@@ -1990,8 +2021,17 @@ async function init(host) {
       const okBtn = confirmEl.querySelector(".ag-confirm-ok");
       input.hidden = lite;
       input.value = "";
-      const finish = (v) => { confirmEl.hidden = true; done(v); };
-      okBtn.hidden = !lite;
+      // a ticked box lets this command run without asking for the rest of this chat;
+      // the scratchpad's own ask (msg) has no box
+      const always = confirmEl.querySelector(".ag-confirm-always");
+      const tick = confirmEl.querySelector(".ag-confirm-tick");
+      always.hidden = !!msg;
+      tick.checked = false;
+      const finish = (v) => { confirmEl.hidden = true; done(v && !msg && tick.checked ? "always" : v); };
+      // the button shows in both: off until the name is typed (so a ticked box can be followed by a click)
+      okBtn.hidden = false;
+      okBtn.disabled = !lite;
+      input.oninput = () => { if (!lite) okBtn.disabled = input.value.trim() !== cmdName; };
       okBtn.onclick = () => finish(true);
       input.onkeydown = (ev) => {
         if (ev.key === "Enter") finish(input.value.trim() === cmdName);
@@ -2155,13 +2195,14 @@ async function init(host) {
     const callText = `${target.lib}.${target.ctl}.${target.cmd}`;
     const catalog = await ensureCatalog();
     const entry = catalog.find((t) => t.name === name);
-    if (agent.gateFor(name, entry) !== "auto") {
+    if (agent.gateFor(name, entry) !== "auto" && !alwaysOK.has(target.cmd)) {
       const confirmed = await askConfirm(target.cmd, askConfirmed.has(target.cmd));
       if (!confirmed) {
         toolCell(callText, args, { error: true, output: "denied by the user" });
         return "DENIED: the user declined this action. Continue without it.";
       }
       askConfirmed.add(target.cmd);
+      if (confirmed === "always") alwaysOK.add(target.cmd);
     }
     const result = await invoke(target.lib, target.ctl, target.cmd, args);
     if (result instanceof Error) {
@@ -3750,6 +3791,15 @@ async function init(host) {
     if (a.help) openHelp(); else if (helpDrawer) helpDrawer.close();
     if (a.settings && !gearPop) openGear();
     if (a.q != null && a.q !== sessQEl.value) { sessQEl.value = a.q; sessQEl.dispatchEvent(new Event("input")); }
+    // #session=<id>: open that session (Open in Agent, from a page chat), then
+    // drop it from the address, so the list decides again after a reload
+    if (a.session) {
+      const id = String(a.session);
+      if (id !== sessId) openSession(id);
+      if (ui.phone && ui.phone.matches && !phoneChat) { phoneChat = true; phoneView(); }
+      const h = location.hash.replace(/(^#|&)session=[^&]*/, "$1").replace(/^#&/, "#").replace(/&$/, "");
+      history.replaceState(history.state, "", location.pathname + location.search + (h === "#" ? "" : h));
+    }
   });
   return { dispose() {
     document.removeEventListener("pointerdown", onListDocDown);

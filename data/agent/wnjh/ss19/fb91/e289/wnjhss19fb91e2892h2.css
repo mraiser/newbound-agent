@@ -599,10 +599,12 @@
 .ag-app .ag-confirm { flex-wrap: wrap; gap: 8px 12px; margin: 0 24px 12px; padding: 12px 16px;
   border: 1px solid var(--line); border-radius: 10px; background: var(--panel); font-size: 14px; }
 .ag-app .ag-confirm-msg { flex-basis: 100%; overflow-wrap: anywhere; }
+.ag-app .ag-confirm-always { flex: none; }
 .ag-app .ag-confirm-input { flex: 1; min-width: 0; height: 32px; padding: 0 12px; background: var(--ground);
   font: 13px var(--mono); }
 .ag-app .ag-confirm button { height: 32px; padding: 0 12px; border-radius: 8px; font: 500 13px var(--sans); }
 .ag-app .ag-confirm .ag-confirm-ok { background: transparent; border-color: var(--accent); color: var(--accent); }
+.ag-app .ag-confirm .ag-confirm-ok:disabled { opacity: .45; cursor: default; }
 .ag-app .ag-confirm .ag-confirm-cancel { background: var(--panel-2); border-color: var(--line); color: var(--text); }
 /* the Pad */
 .ag-app .ag-pad-head { min-height: 52px; padding: 8px 12px 8px 16px; }
