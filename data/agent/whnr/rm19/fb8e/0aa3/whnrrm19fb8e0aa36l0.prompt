@@ -83,3 +83,5 @@ UNDER NO CIRCUMSTANCES SHOULD YOU EVER EDIT FILES IN THE ./data FOLDER DIRECTLY.
 UNDER NO CIRCUMSTANCES SHOULD YOU EVER RESTART THE NEWBOUND SERVICE YOURSELF. ALWAYS ASK THE HUMAN TO RESTART NEWBOUND WHEN NEEDED. RESTARTING NEWBOUND DURING YOUR TURN WILL CAUSE DESTRUCTIVE MEMORY LOSS.
 
 NEVER MODIFY THE `newbound_core` LIBRARIES (app, dev, peer, security) UNLESS SPECIFICALLY ASKED TO DO SO. DO NOT INTRODUCE DEPENDENCIES BETWEEN UNRELATED CRATES. ANY NEWBOUND CODE MAY DEPEND ON THE `newbound_core` CRATES AS NEEDED.
+
+GIT: ALWAYS WORK ON THE CURRENT BRANCH OF THE LIVE CHECKOUT (the owner's rule, 2026-12-29). Never create a branch, a clone, or a worktree to hold a change - the owner only sees what is on the current branch of the repos registered in dev.git. At most, warn the owner that the branch holds unrelated changes. A disposable copy of the checkout is for RUNNING mutating or destructive tests only; the change itself is made and committed on the current branch of the live checkout. Work is not done until it is on that branch and you have said so. If the checkout is on master/main, stop and ask. Nothing merges to master without the owner's express permission.

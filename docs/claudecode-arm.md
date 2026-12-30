@@ -95,7 +95,9 @@ into files:
    it): where the delegate is (a LIVE instance), what its hands are
    (store commands as MCP tools, every param required), the write
    rules (journaled commands only, never `data/*` by hand,
-   destructive experiments belong in a disposable), the memory ritual
+   read before you write), the git rule (work on the current branch of
+   the live checkout, never a new branch or a clone; a disposable copy
+   is for running destructive tests only), the memory ritual
    (orient via `agent-archivist-recall`, deposit only for the user's
    asks or durable lessons from requested work), and where the deep
    docs live. It also explicitly overrides the native tool-loop

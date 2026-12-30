@@ -488,7 +488,10 @@ async function init(host) {
       const h = await res.json();
       cookieUser = (h && h.status === "ok") ? (h.data ?? null) : null;
     } catch (e) {}
-    const ck = (typeof window.getCookie === "function") ? window.getCookie("sessionid") : null;
+    // api.js names the session cookie (one per instance since the per-port
+    // name); an older api.js has no getSessionId and the old shared name.
+    const ck = (typeof window.getSessionId === "function") ? window.getSessionId()
+      : (typeof window.getCookie === "function") ? window.getCookie("sessionid") : null;
     if (ck && ck !== window.sessionid && signedIn(cookieUser) &&
         (!ownerName || userName(cookieUser) === ownerName)) {
       window.sessionid = ck;
