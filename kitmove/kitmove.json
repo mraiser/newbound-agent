@@ -1,0 +1,50 @@
+{
+ "about": "This repo's app for Newbound's kit-move suite (mraiser/newbound tools/kitmove). Run from a Newbound checkout with KITMOVE_APP_DIRS=<this folder>; see README.md here.",
+ "apps": {
+  "agent": {
+   "root": "agent.agent",
+   "follow": [
+    "agent.chat",
+    "agent.plan",
+    "agent.stage"
+   ],
+   "guide": "docs/guide.md",
+   "how": "docs/how-it-works.md",
+   "libs": [
+    "agent"
+   ],
+   "crates": {
+    "agent": "agent"
+   },
+   "safe_args": {
+    "agent.chat.session_index": {},
+    "agent.archivist.queue_status": {},
+    "agent.model.get_settings": {}
+   },
+   "manual": {
+    "AGENT-01": "the suite’s every sandbox runs core without the agent overlay for every other app’s tasks (CHECKLIST “No AI”); unchanged by the move",
+    "AGENT-03": "needs a model server on this machine (Ollama or vLLM); the suite fakes the model: by hand",
+    "AGENT-04": "server side: agent.model.get_settings masks and set_setting refuses keys (Rust, unchanged by the move); the Mind task shows the key note: by hand with a real botd.properties",
+    "AGENT-07": "needs a second device with its own model (Another Newbound peer): by hand",
+    "AGENT-08": "needs a released local model (Trained local model): by hand",
+    "AGENT-15": "the move doesn’t touch this code (Agent’s own commands and the chat loop are the same); ten rounds of tool calls then a summary: by hand with a real model",
+    "AGENT-18": "the alert fires only while the page is hidden (document.hidden), which headless Chrome doesn’t give a visible tab; app.alerts is core’s, unchanged: by hand",
+    "AGENT-25": "the move doesn’t touch this code (Agent’s own commands and the chat loop are the same); the typed pad grant and the stage tools need a model that calls them: by hand",
+    "AGENT-28": "the move doesn’t touch this code (Agent’s own commands and the chat loop are the same); an entry whose source changed needs a memory entry with a source hash and a later edit of that facet: by hand",
+    "AGENT-33": "starts the background sensors and executive (agent Rust, unchanged); the Mind task opens Background activity: by hand",
+    "AGENT-34": "a setting saved through Mind’s draft and Apply (tested in the mind task for Chat provider); the drive itself is server side: by hand",
+    "AGENT-35": "commits and pushes a real repository: by hand, never in a sandbox",
+    "AGENT-36": "the local model service needs a GPU and a trained checkpoint: by hand",
+    "AGENT-37": "the persona editor needs the local model’s corpus: by hand",
+    "AGENT-39": "the plan worker steps items with a real model: by hand",
+    "AGENT-40": "twenty worker steps on one item with a real model: by hand",
+    "AGENT-41": "the worker moving an item to completed needs a real model: by hand",
+    "AGENT-42": "the move doesn’t touch this code (Agent’s own commands and the chat loop are the same); + note on a card: by hand",
+    "AGENT-43": "pause, stop and resume act on a running worker step: by hand with a real model",
+    "AGENT-44": "a Development plugin (agent.askrow), not part of the Agent page; unchanged by the move: by hand in Development",
+    "AGENT-45": "a Development plugin (agent.describebtn), not part of the Agent page; unchanged by the move: by hand in Development",
+    "AGENT-53": "needs Atlas and the Development ask row: by hand"
+   }
+  }
+ }
+}

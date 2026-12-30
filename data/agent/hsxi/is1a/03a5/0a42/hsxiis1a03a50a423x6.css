@@ -172,3 +172,77 @@
 .pl-add button { background: none; border: 1px solid var(--line); border-radius: 8px;
   padding: 6px 12px; color: var(--text-dim); cursor: pointer; white-space: nowrap; }
 .pl-add button:hover { color: var(--text); }
+
+/* ── on the kit (DESIGN.md v1.16): the look, over the rules above ─────────
+   A help line, the autonomy switch, the board in tokens (--panel-2 cards,
+   10 px corners), "Running" and "Blocked" as words, not amber (question 8, A). */
+.pl-wrap { gap: 12px; padding: 16px 24px; background: var(--ground); }
+.pl-wrap .pl-head > .lbl, .pl-wrap .pl-activity-help, .pl-wrap .pl-note { font: 13px/1.5 var(--sans); letter-spacing: normal;
+  text-transform: none; color: var(--text-dim); }
+.pl-wrap .pl-note.err { color: var(--danger-text); }
+.pl-autonomy-toggle { gap: 8px; padding: 0 8px; min-height: 32px; border: 0; border-radius: 8px; color: var(--text);
+  font-size: 13px; }
+.pl-autonomy-toggle:has(.pl-autonomy-checkbox:checked) { color: var(--text); border-color: transparent; }
+.pl-autonomy-toggle:has(.pl-autonomy-checkbox:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pl-autonomy-checkbox { appearance: none; position: relative; width: 32px; height: 18px; flex: none;
+  border-radius: 999px; background: var(--panel-3); box-shadow: inset 0 0 0 1px var(--line); }
+.pl-autonomy-checkbox::after { content: ""; position: absolute; top: 3px; left: 3px; width: 12px; height: 12px;
+  border-radius: 50%; background: var(--text-dim); }
+.pl-autonomy-checkbox:checked { background: var(--accent-dim); box-shadow: none; }
+.pl-autonomy-checkbox:checked::after { left: 17px; background: var(--on-accent); }
+.pl-autonomy { gap: 8px; padding: 8px 12px; font-size: 13px; }
+.pl-autonomy.running { border-color: var(--line); color: var(--text); }
+.pl-autonomy.error { border-color: var(--danger); color: var(--danger-text); }
+.pl-activity { border-radius: 10px; font-size: 13px; }
+.pl-activity-head, .pl-run-controls { gap: 8px; padding: 8px 12px; }
+.pl-activity-view { gap: 4px; }
+.pl-activity-view button, .pl-run-row { min-height: 32px; padding: 0 12px; border-color: transparent; border-radius: 8px;
+  background: transparent; color: var(--text-dim); font: 500 13px var(--sans); }
+.pl-activity-view button.on { border-color: transparent; color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
+.pl-run-controls button { min-height: 32px; padding: 0 12px; border-radius: 8px; background: var(--panel-2);
+  color: var(--text); font: 500 13px var(--sans); }
+.pl-run-controls button:hover { border-color: var(--line); background: var(--panel-3); color: var(--text); }
+.pl-resume-note { min-height: 32px; padding: 0 12px; border-radius: 8px; background: var(--ground); font: 13px var(--sans); }
+.pl-activity-kv .key, .pl-event-detail, .pl-change, .pl-continuity-note, .pl-empty { color: var(--text-dim); }
+.pl-activity-kv .bad, .pl-event.bad .pl-event-h { color: var(--danger-text); }
+.pl-activity-kv .good { color: var(--text); }
+.pl-subhead { font-weight: 500; }
+.pl-checkpoint, .pl-checkpoint-next, .pl-structured, .pl-continuity-strip, .pl-recovery, .pl-review-row { background: var(--ground); }
+.pl-checkpoint, .pl-checkpoint-next { border-radius: 8px; }
+.pl-structured, .pl-continuity-strip { border-left-color: var(--line); }
+.pl-recovery { border-left-color: var(--danger); color: var(--danger-text); }
+.pl-review-row.good { border-left-color: var(--good); }
+.pl-review-row.bad { border-left-color: var(--danger); color: var(--danger-text); }
+.pl-card-continuity { padding: 4px 8px; border-radius: 8px; color: var(--text); font-size: 13px; }
+.pl-card-continuity:hover { border-color: var(--line); background: var(--panel-3); }
+.pl-board { gap: 12px; }
+.pl-col.over { border-color: var(--accent); }
+.pl-col-h { padding: 8px 12px; font: 11px var(--mono); letter-spacing: .14em; color: var(--text-dim); }
+.pl-col[data-lifecycle="blocked"] .pl-col-h { color: var(--danger-text); }
+.pl-col[data-lifecycle="blocked"] .pl-card { border-left: 1px solid var(--danger); }
+.pl-col[data-lifecycle="blocked"] .pl-card-latest { color: var(--danger-text); border-left-color: var(--danger); }
+.pl-card { padding: 12px; border-radius: 10px; background: var(--panel-2); font-size: 13px; }
+.pl-card.running { border-color: var(--line); box-shadow: none; }
+.pl-card-running { margin: 0 0 8px; color: var(--text); font: 11px var(--mono); letter-spacing: .14em; }
+.pl-card-meta { margin-top: 4px; gap: 4px 8px; font: 11px var(--mono); color: var(--text-dim); }
+.pl-card-latest { margin-top: 8px; padding-left: 8px; border-left-color: var(--line); color: var(--text-dim); font-size: 13px; }
+.pl-card-detail { margin-top: 8px; padding-top: 8px; font-size: 13px; }
+.pl-card-notecount, .pl-notes-h { font-size: 11px; color: var(--text-dim); }
+.pl-card-notecount.new, .pl-notes-row.new .pl-notes-h { color: var(--text); }
+.pl-notes-row.new { border-left-color: var(--line); }
+.pl-notes { gap: 4px; margin-top: 8px; padding-top: 8px; }
+.pl-notes-t { font-size: 13px; }
+.pl-noteform { gap: 8px; margin-top: 8px; }
+.pl-noteform-text { padding: 4px 12px; border-radius: 8px; background: var(--ground); font-size: 13px; }
+.pl-noteform button { min-height: 32px; padding: 0 12px; border-radius: 8px; background: var(--panel-2);
+  color: var(--text); font: 500 13px var(--sans); }
+/* New item (the page action): the add form in the kit's popover */
+.pl-wrap > .pl-add { display: none; }
+.pl-add { flex-direction: column; gap: 8px; }
+.pl-add input { width: 100%; min-height: 32px; padding: 4px 12px; background: var(--ground); font: 13px var(--sans); }
+.pl-add input:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pl-add button { align-self: flex-end; height: 32px; padding: 0 12px; border-color: var(--accent); color: var(--accent);
+  font: 500 13px var(--sans); }
+.pl-add button:hover { background: var(--accent-tint); }
+.pl-add button:focus-visible { background: var(--accent); color: var(--on-accent); outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 759px) { .pl-wrap { padding: 12px 16px; } }

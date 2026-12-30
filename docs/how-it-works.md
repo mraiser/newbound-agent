@@ -30,6 +30,8 @@ The working process and design history live in this repo's other notes: [interim
 | `agent.askrow`, `agent.describebtn`, `agent.memorypane` | Development plugins, declared in their `plugin` facets: the notebook ask row, the **generate ▸** button, the control editor's memory tab |
 | `kb.*` | Memory domains, one control per domain, entries in each `memory` facet. The plan board is a set of records in `kb` (see Data) |
 
+The page is on Newbound's kit (`app:header`, `app.ui`, the tokens; kit version 5). `agent.chat` mounts `app:ui` next to `app:tokens` and starts in `uiReady`: the header's tabs switch the panes and go into the address (`#tab=memory`), the page action is **New session**, **Remember…** or **New item** by tab, ⚙ opens Agent settings in the kit's popover, `?` opens About Agent on the right (`#help`), and **Search sessions** is the kit's page search on top of the list (`/`). On a Newbound whose `app.ui` is older than kit version 5, or never calls `uiReady` (8 s), the page says it needs a newer Newbound, with links to Peers and All apps. The app's tile is the icon kit's `apps/dark/agent.svg` (1.5.1).
+
 Command reference for the platform side: [dev.md](https://github.com/mraiser/newbound/blob/master/docs/reference/dev.md) (the `dev.code` write API the agent drives) and [app.md](https://github.com/mraiser/newbound/blob/master/docs/reference/app.md).
 
 ## A chat turn
@@ -156,7 +158,7 @@ Choosing **Claude Code (CLI)** in **Mind** sets `LLM=CLAUDECODE` and `LLM_CTL=ag
 
 ## Security
 
-- Every `agent` command has `readers: []`: admins only. The library meta lists `anonymous`, so the page loads, but no command answers a non-admin.
+- Every `agent` command has `readers: []`: admins only. The published page names `require_groups` and `needs` `admin`, so someone signed out, or signed in without admin, gets the sign-in page instead of a page whose commands don't answer.
 - `session_open` and `session_search` return a session only when `data.username` is the asking user. Another admin can still read the record with `app.app.read`.
 - `get_settings` masks any key containing `KEY`, `TOKEN` or `SECRET`; `set_setting` refuses those keys. `<ARM>_HEADERS` isn't masked.
 - `agent.tools.read_file`, `list_dir`, `read_properties` and `get_path_info` gate as `auto` and read any path the server process can read.

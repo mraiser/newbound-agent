@@ -12,3 +12,7 @@
 /* contain: a staged control's fixed/absolute UI stays inside its frame */
 .nb-stage-instance { display: block; position: relative; contain: layout paint;
   overflow: auto; padding: 8px; }
+
+/* on the kit: the bar's buttons are quiet 13 px buttons, 8 px corners (§X.10, §X.14) */
+.nb-stage-bar button { min-height: 24px; padding: 0 8px; border-radius: 8px; font: 500 13px var(--sans); }
+.nb-stage-bar button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
