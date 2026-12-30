@@ -147,7 +147,10 @@ Each item is linked to a feature, or says why it isn't one.
 | `agent.chat` | dynamic_call | json();
       cookieUser = (h && h.status === "ok") ? (h.data ?? null) : null;
     } catch (e) {}
-    const ck = (typeof window.getCookie === "function") ? window.getCookie("sessionid") : null;
+                                                                           
+                                                                          
+    const ck = (typeof window.getSessionId === "function") ? window.getSessionId()
+      : (typeof window.getCookie === "function") ? window.getCookie("sessionid") : null;
     if (ck && ck !== window.sessionid && signedIn(cookieUser) &&
         (!ownerName // userName(cookieUser) === ownerName)) {
       window.sessionid = ck;
