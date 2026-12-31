@@ -222,6 +222,7 @@
     "agent.agentloop dynamic_call invokeCommand(l2, c2, m2)",
     "agent.agentloop dynamic_call json(c2, ...)",
     "agent.chat dynamic_call invokeCommand(l2, c2, m2)",
+    "agent.chat element button.nb-btn “Send”",
     "agent.chat element textarea.ag-input “Message the agent”",
     "agent.chat handler input .ag-input",
     "agent.chat handler keydown .ag-input",
@@ -376,6 +377,7 @@
    },
    "code": [
     "agent.chat dynamic_call json();\n    const flat = env && env.data && typeof env.data === \"object\" ? env.data : env;\n    if (!flat || flat.status !== \"ok\") {\n      throw new Error((flat && flat.msg) || `upload of ${file.name} failed`);\n    }\n    return flat;\n  }\n  const texty = (f) => (f.type || \"\").startsWith(\"text/\") || f.type === \"application/json\" ||\n    /\\.(txt|md|json|js|ts|css|html?|rs|py|toml|ya?ml|csv|log|sh|xml|svg|properties)$/i.test(f.name);\n  async function uploadBatch(files) {\n    const lines = [\"[ATTACHED FILES — saved on this instance; open them with your tools]\"];\n    const inlined = [];\n    const images = [];\n    for (const f of files) {\n      const r = await uploadOne(f);\n      lines.push(`- ${r.path} (${f.type || \"unknown type\"}, ...)",
+    "agent.chat element button.nb-ib “Attach files”",
     "agent.chat element input.ag-file “Attach files”",
     "agent.chat handler change .ag-file",
     "agent.chat handler click .ag-attachbtn",
@@ -1842,13 +1844,13 @@
   "agent.chat element textarea.ag-input “Message the agent”": [
    "AGENT-09"
   ],
-  "agent.chat element button.ag-ib “Attach files”": [
+  "agent.chat element button.nb-ib “Attach files”": [
    "AGENT-16"
   ],
   "agent.chat element input.ag-file “Attach files”": [
    "AGENT-16"
   ],
-  "agent.chat element button.ag-send “Send”": [
+  "agent.chat element button.nb-btn “Send”": [
    "AGENT-09"
   ],
   "agent.chat element button.ag-pad-close “✕”": [
