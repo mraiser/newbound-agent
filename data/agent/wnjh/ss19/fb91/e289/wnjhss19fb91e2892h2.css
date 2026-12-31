@@ -79,6 +79,8 @@
 .ag-app .ag-srow { height: 40px; display: flex; align-items: center; gap: 0; padding: 0 14px; border-left: 2px solid transparent; /* design-ok: §X.14, side-list rows' 14 px sides after their 2 px edge (as the kit's .nb-row) */
   font-size: 13px; line-height: inherit; color: var(--text); cursor: pointer; outline: none; user-select: none; }
 .ag-app .ag-srow:focus-visible, .ag-app .ag-srow.menu-open, .ag-app .ag-srow.editing { background: var(--panel-2); }
+/* renaming: the field sits 7 px in from the row's edge in every theme (a theme may narrow the row's sides) */
+.ag-app .ag-srow.editing.nb-row-b { padding-left: 14px; } /* design-ok: §X.14, side-list rows' 14 px sides after their 2 px edge */
 .ag-app .ag-srow .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ag-app .ag-srow .tm { flex: none; margin-left: 12px; position: relative; top: .4px;
   font: 11px var(--mono, ui-monospace, monospace); color: var(--text-dim); white-space: nowrap; }
