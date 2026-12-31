@@ -833,7 +833,7 @@ async function init(host) {
   }
   function sessRow(s, timeText) {
     const row = document.createElement("div");
-    row.className = "ag-srow" + (s.id === sessId ? " on" : "");
+    row.className = "nb-row nb-row-b ag-srow" + (s.id === sessId ? " on" : "");
     row.dataset.sid = s.id;
     row.tabIndex = 0;
     row.setAttribute("role", "button");
@@ -1096,7 +1096,7 @@ async function init(host) {
         if (!open) continue;
         if (startingHere) {
           const row = document.createElement("div");
-          row.className = "ag-srow on new";
+          row.className = "nb-row nb-row-b ag-srow on new";
           row.setAttribute("aria-current", "true");
           row.innerHTML = `<span class="t">New session</span><span class="tm">now</span>`;
           sessListEl.appendChild(row);
