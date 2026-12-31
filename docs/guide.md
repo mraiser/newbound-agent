@@ -84,11 +84,13 @@ Attached files are saved on this device. Text files up to 32 KB are also copied 
 
 Each conversation is a session, saved on this device for your user. The list on the left shows them: pinned sessions first, then your groups, then the rest by date (today, yesterday, this week, older).
 
-- **New session** at the top right starts a fresh one. The old one stays in the list.
+- **New session** in the header starts a fresh one. The old one stays in the list.
 - Click a session to open it. The bar above the chat shows its title, when it started and how many turns it has.
 - Point at a session and press ⋯ to **Rename** it, **Pin to top** (or **Unpin**), **Move to group**, **Download as Markdown** or **Delete** it.
 - **Delete** removes the session from the list at once. **Undo** brings it back for about 6 seconds.
-- **Search sessions** at the top, or the `/` key, finds sessions by title and message text. Each result shows the words that matched.
+- **Search sessions** at the top of the list, or the `/` key, finds sessions by title and message text. Each result shows the words that matched.
+
+On a phone the list is the first page. Tap a session to open it full screen; ‹ at the top left goes back to the list.
 
 After the first reply, the agent names the session in a few words. A name you give it with **Rename** always wins. If no model answers, the name is the start of your first message.
 
@@ -116,7 +118,7 @@ The **Memory** tab shows the agent's long-term memory. Each library control that
 
 1. Click a domain to see its entries. An entry whose source has changed since it was learned shows "stale? referent changed".
 2. Press **✓ reviewed** on an entry the archivist added, **edit** to change it, or ✕ and then **really forget?** to delete it.
-3. To add an entry yourself, open a domain, fill in the claim (and optionally detail, tags and confidence), and press **remember**.
+3. To add an entry yourself, open a domain, press **Remember…** in the header, fill in the claim (and optionally detail, tags and confidence), and press **remember**.
 4. To create a new domain, type a name in lowercase letters and dashes and press **+ kb domain**.
 
 Every change here is saved as a journaled edit, so its history is kept.
@@ -149,7 +151,7 @@ Under **automatic commits**, a switch per git repository lets the agent commit a
 
 The **Plan** tab is a board of work items in columns: proposed, accepted, in-progress, blocked, completed, done and abandoned.
 
-1. Type an item and optional detail at the bottom and press **+ proposed**.
+1. Press **New item** in the header, type an item and optional detail, and press **+ proposed**.
 2. Drag the card to accepted when you want the agent to work on it.
 3. Turn on the autonomy switch at the top (or the switch in **Mind**). The plan worker takes accepted and in-progress items one at a time.
 4. Click a card to see its detail and notes, and to add a note with **+ note**. An in-progress item reads new notes on its next step.
@@ -236,7 +238,7 @@ Memory and prompts
 - `AGENT-27` **Memory** lists every control that has a memory, grouped by library, with its entry count.
 - `AGENT-28` An entry whose source changed since it was learned shows "stale? referent changed".
 - `AGENT-29` **✓ reviewed**, **edit** and ✕ with **really forget?** change an entry, each as a journaled edit.
-- `AGENT-30` **remember** adds an entry to the open domain, and **+ kb domain** creates a domain.
+- `AGENT-30` **remember** (under **Remember…**) adds an entry to the open domain, and **+ kb domain** creates a domain.
 - `AGENT-31` The archivist reviews queued chat turns every 30 minutes and files what it keeps, tagged `unreviewed`. **Sweep now** (under ⚙) runs it at once.
 - `AGENT-32` **Prompts** edits the core, the addendum and the archivist's prompt. A save applies to the next message.
 
@@ -250,7 +252,7 @@ Background work
 
 Plan
 
-- `AGENT-38` **+ proposed** adds an item, and dragging a card changes its column.
+- `AGENT-38` **+ proposed** (under **New item**) adds an item, and dragging a card changes its column.
 - `AGENT-39` With autonomy on, the plan worker works on accepted and in-progress items, one at a time, and stays on after a restart.
 - `AGENT-40` After 20 steps on one item, the item waits for you.
 - `AGENT-41` The agent moves a finished item to completed. Only a person moves it to done.

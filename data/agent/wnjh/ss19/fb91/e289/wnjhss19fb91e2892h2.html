@@ -1,3 +1,4 @@
+<div class='data-control' data-control='app:ui:{}'></div>
 <section class="ag-app">
   <svg class="ag-icons" width="0" height="0" aria-hidden="true" style="position:absolute">
     <symbol id="agi-home" viewBox="0 0 24 24"><path d="M3 11.2 12 4l9 7.2M5.5 9.5V20h5v-5.5h3V20h5V9.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/></symbol>
@@ -13,39 +14,35 @@
     <symbol id="agi-file" viewBox="0 0 16 16"><path d="M4 2h5l3 3v9H4z M9 2v3h3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol>
     <symbol id="agi-pad" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M14 5v14" stroke="currentColor" stroke-width="1.6"/></symbol>
   </svg>
-  <!-- TODO(app:header): this header (DESIGN.md §X.2) is drawn here until the
-       shared app:header control exists; then it becomes that control's props. -->
-  <header class="ag-head">
-    <div class="data-control" data-control='app:home:{"cls":"ag-home"}' style="display:contents"></div>
-    <div class="ag-path">
-      <span class="ag-ttl">Agent</span><span class="ag-sep" aria-hidden="true">▸</span>
-      <nav class="ag-tabs" role="tablist" aria-label="Agent">
-        <button class="ag-tab on" data-tab="chat" role="tab" aria-selected="true"><span>Chat</span></button>
-        <button class="ag-tab" data-tab="memory" role="tab" aria-selected="false"><span>Memory</span></button>
-        <button class="ag-tab" data-tab="prompts" role="tab" aria-selected="false"><span>Prompts</span></button>
-        <button class="ag-tab" data-tab="mind" role="tab" aria-selected="false"><span>Mind</span></button>
-        <button class="ag-tab" data-tab="plan" role="tab" aria-selected="false"><span>Plan</span></button>
-      </nav>
-    </div>
-    <div class="ag-right">
-      <button type="button" class="ag-newsession ag-btn primary" title="Start a new session. The one you're in stays in the list."><svg width="14" height="14" aria-hidden="true"><use href="#agi-plus"/></svg><span>New session</span></button>
-      <label class="ag-search"><svg width="14" height="14" aria-hidden="true"><use href="#agi-search"/></svg><input type="search" class="ag-sess-q" placeholder="Search sessions" aria-label="Search sessions" autocomplete="off"><kbd>/</kbd></label>
-      <button type="button" class="ag-ib ag-searchbtn" aria-label="Search sessions" title="Search sessions (/)"><svg aria-hidden="true"><use href="#agi-search"/></svg></button>
-      <button type="button" class="ag-details" role="switch" aria-checked="false" title="Show help text and the technical names behind each setting"><i aria-hidden="true"></i><span>Show details</span></button>
-      <button type="button" class="ag-ib ag-gear" aria-label="Settings" aria-haspopup="dialog" aria-expanded="false"><svg aria-hidden="true"><use href="#agi-gear"/></svg></button>
-      <button type="button" class="ag-ib ag-help" aria-label="Help" aria-haspopup="dialog" aria-expanded="false">?</button>
-    </div>
-    <div class="ag-pop ag-gearpop" role="dialog" aria-label="Agent settings" hidden>
-      <div class="ag-pop-h"><span>Agent settings</span><button type="button" class="ag-ib ag-pop-x" aria-label="Close"><svg aria-hidden="true"><use href="#agi-x"/></svg></button></div>
+  <!-- the shared header (DESIGN.md §X.2): Agent ▸ the tabs, the page action
+       (New session, Remember…, New item), Newbound search, Show details, ⚙, ?,
+       the bell and You -->
+  <div class="data-control ag-hdr" data-control='app:header:{"title":"Agent","tabs":[{"id":"chat","label":"Chat"},{"id":"memory","label":"Memory"},{"id":"prompts","label":"Prompts"},{"id":"mind","label":"Mind"},{"id":"plan","label":"Plan"}],"active":"chat","action":{"label":"New session","icon":"../app/asset/app/icons/ui/dark/add.svg"},"settings":true,"help":"#help"}'></div>
+  <!-- what ⚙ and ? open (ui.pop, ui.drawer); kept here while closed -->
+  <div class="ag-holder" hidden>
+    <div class="ag-gearbody">
       <span class="ag-plbl">archivist</span>
       <p class="ag-arch-q">…</p>
       <p class="ag-pop-help">The archivist reads finished chats in the background and files what's worth keeping in the agent's memory.</p>
-      <div class="ag-pop-row"><button type="button" class="ag-sweep ag-btn secondary">Sweep now</button><span class="ag-arch-note"></span></div>
+      <div class="ag-pop-row"><button type="button" class="ag-sweep nb-btn secondary">Sweep now</button><span class="ag-arch-note"></span></div>
       <hr>
-      <button type="button" class="ag-mindlink ag-btn quiet">All settings are in Mind<span aria-hidden="true">▸</span></button>
+      <button type="button" class="ag-mindlink nb-btn quiet">All settings are in Mind<span aria-hidden="true">▸</span></button>
     </div>
-    <div class="ag-pop ag-helppop" role="dialog" aria-label="About Agent" hidden>
-      <div class="ag-pop-h"><span>About Agent</span><button type="button" class="ag-ib ag-pop-x" aria-label="Close"><svg aria-hidden="true"><use href="#agi-x"/></svg></button></div>
+        <form class="ag-remember">
+          <p class="lbl">remember into this domain (validated + journaled via dev.code.remember)</p>
+          <input class="ag-rem-claim" placeholder="claim — one atomic, recallable sentence" aria-label="Claim">
+          <textarea class="ag-rem-detail" rows="2" placeholder="detail — the why/how (optional)" aria-label="Detail"></textarea>
+          <span class="ag-rem-row">
+            <input class="ag-rem-tags" placeholder="tags — lib.ctl tokens auto-push" aria-label="Tags">
+            <select class="ag-rem-conf" aria-label="Confidence">
+              <option value="high">high</option>
+              <option value="medium" selected>medium</option>
+              <option value="low">low</option>
+            </select>
+            <button type="submit">remember</button>
+          </span>
+        </form>
+    <div class="ag-helpbody">
       <p>Chat with your agent. It can use Newbound's tools. By default it asks before it runs a command that can change your data. With Claude Code as the provider, Claude Code's own permission setting decides instead.</p>
       <dl>
         <dt>Memory</dt><dd>what the agent has learned, and your checks on it</dd>
@@ -55,11 +52,12 @@
       </dl>
       <p class="ag-pop-help">Agent is optional: Newbound works the same without it.</p>
     </div>
-  </header>
+  </div>
 
-  <main class="ag-main">
+  <div class="nb-frame"><main class="ag-main" data-region="center" hidden>
     <section class="ag-pane" data-pane="chat">
       <aside class="ag-sessions" aria-label="Sessions">
+        <div class="ag-sess-find"></div>
         <div class="ag-sess-list"></div>
         <div class="ag-toast" role="status" hidden><span>Session deleted.</span><button type="button" class="ag-btn secondary ag-undo">Undo</button></div>
       </aside>
@@ -73,6 +71,7 @@
         <div class="ag-confirm" hidden>
           <span class="ag-confirm-msg"></span>
           <input class="ag-confirm-input" aria-label="Type the command name to allow it">
+          <label class="nb-check-l ag-confirm-always"><input type="checkbox" class="nb-check ag-confirm-tick"><span>Don’t ask again in this chat</span></label>
           <button class="ag-confirm-ok" hidden>run it</button>
           <button class="ag-confirm-cancel">cancel</button>
         </div>
@@ -94,7 +93,7 @@
       <aside class="ag-pad" hidden>
         <header class="ag-pad-head">
           <span class="lbl">scratchpad — live controls the agent mounts and drives</span>
-          <button type="button" class="ag-pad-close" title="hide the scratchpad — mounted controls keep running">✕</button>
+          <button type="button" class="ag-pad-close ag-ib" aria-label="Close scratchpad" title="hide the scratchpad — mounted controls keep running"><svg aria-hidden="true"><use href="#agi-x"/></svg></button>
         </header>
         <div class="data-control ag-pad-stage" data-control="agent:stage"></div>
       </aside>
@@ -113,20 +112,6 @@
       <div class="ag-mem-main">
         <p class="ag-mem-cap lbl">open a domain — entries, staleness, and the audit live here</p>
         <div class="ag-entries"></div>
-        <form class="ag-remember">
-          <p class="lbl">remember into this domain (validated + journaled via dev.code.remember)</p>
-          <input class="ag-rem-claim" placeholder="claim — one atomic, recallable sentence" aria-label="Claim">
-          <textarea class="ag-rem-detail" rows="2" placeholder="detail — the why/how (optional)" aria-label="Detail"></textarea>
-          <span class="ag-rem-row">
-            <input class="ag-rem-tags" placeholder="tags — lib.ctl tokens auto-push" aria-label="Tags">
-            <select class="ag-rem-conf" aria-label="Confidence">
-              <option value="high">high</option>
-              <option value="medium" selected>medium</option>
-              <option value="low">low</option>
-            </select>
-            <button type="submit">remember</button>
-          </span>
-        </form>
         <div class="ag-mem-journal"></div>
       </div>
     </section>
@@ -454,7 +439,7 @@
     <section class="ag-pane" data-pane="plan" hidden>
       <div class="data-control" data-control="agent:plan" style="flex:1;min-height:0;display:flex;flex-direction:column;"></div>
     </section>
-  </main>
+  </main></div>
 </section>
 <div class="data-control" data-control="app:tokens" hidden></div>
 <!-- the page's ONE viewctx registry (.nb-viewctx — the class consumers

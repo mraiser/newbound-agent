@@ -11,7 +11,39 @@
 var me = this;
 var ME = document.getElementById(me.UUID);
 
-var readyP = new Promise(function (res) { me.ready = res; }).then(async () => {
+// The page is on the kit (app.ui, app:header; kit version 5). app.ui calls
+// uiReady once the header and its alerts ask are in, so nothing jumps; the
+// page starts then. On an older Newbound, whose app.ui lacks what Agent uses,
+// it says so, with Peers (where Newbound is updated) and All apps.
+var UI = null;
+var uiStart;
+var uiP = new Promise(function (res) { uiStart = res; });
+function tooOld() {
+  if (ME.querySelector(".ag-old")) return;
+  var app = ME.querySelector(".ag-app");
+  if (app) app.hidden = true;
+  var d = document.createElement("div");
+  d.className = "ag-old";
+  d.setAttribute("role", "alert");
+  d.innerHTML = "<h1>Agent</h1><p>This app needs a newer Newbound on this device. Update Newbound in Peers.</p>"
+    + '<p><a href="../peer/index.html">Open Peers</a> · <a href="../app/index.html">All apps</a></p>';
+  ME.appendChild(d);
+}
+me.uiReady = function (ui) {
+  if (UI) return;
+  UI = ui;
+  if (!(ui.version >= 5)) { tooOld(); return; }
+  var old = ME.querySelector(".ag-old"); if (old) old.remove();
+  var app = ME.querySelector(".ag-app"); if (app) app.hidden = false;
+  uiStart(ui);
+};
+var readyP = new Promise(function (res) {
+  // an app.ui so old it never calls uiReady: say so after 8 s, never an empty page
+  me.ready = function () { setTimeout(function () { if (!UI) tooOld(); }, 8000); res(); };
+}).then(function () { return uiP; }).then(async (ui) => {
+  // the session search on top of the list (ui.pagefind: / goes there, Escape empties it)
+  const find = ui.pagefind(ME.querySelector(".ag-sess-find"), { placeholder: "Search sessions" });
+  find.input.classList.add("ag-sess-q");
   // zero-globals doctrine: the libraries ride this control's own child
   // mounts — descendants, so ready strictly before this runs (el.api IS
   // each child's constructor object). The viewctx mount carries the
@@ -160,116 +192,105 @@ const PAD_TOOL_DEFS = [
 ];
 
 async function init(host) {
-  // ── tabs ─────────────────────────────────────────────────────────────
+  // ── the header (app:header, DESIGN.md §X.2): the tabs, the page action,
+  // ⚙ and ?. The tab is in the address (#tab=memory), so back and forward
+  // work and Newbound search can jump to one. ──
+  const ui = UI;
+  host.querySelector(".ag-main").hidden = false;
+  const ADD_ICON = "../app/asset/app/icons/ui/dark/add.svg";
+  const ACTIONS = {
+    chat: { label: "New session", icon: ADD_ICON },
+    memory: { label: "Remember…", icon: ADD_ICON },
+    plan: { label: "New item", icon: ADD_ICON },
+  };
+  const TABS = ["chat", "memory", "prompts", "mind", "plan"];
+  const hdr = () => { const h = host.querySelector(".nb-hdr"); return h && h.parentElement.api; };
+  let curTab = "chat";
+  let phoneChat = false;   // on a phone: a session open full screen (else the list)
   function showTab(name) {
-    for (const t of host.querySelectorAll(".ag-tab")) {
-      t.classList.toggle("on", t.dataset.tab === name);
-      t.setAttribute("aria-selected", t.dataset.tab === name ? "true" : "false");
-    }
+    if (!TABS.includes(name)) name = "chat";
+    curTab = name;
     for (const p of host.querySelectorAll(".ag-pane")) p.hidden = p.dataset.pane !== name;
+    const h = hdr();
+    if (h) h.setActive(name);
+    closeFloat();
+    phoneView();
     if (name === "memory") loadDomains();
     if (name === "prompts") loadPrompts();
     if (name === "mind") loadMind();
   }
-  for (const tab of host.querySelectorAll(".ag-tab")) {
-    tab.addEventListener("click", () => showTab(tab.dataset.tab));
+  // a tab, from the header or a link in the page: into the address
+  function go(name) {
+    const want = "#tab=" + name;
+    if (location.hash === want) showTab(name);
+    else location.hash = want.slice(1);
   }
+  host.addEventListener("nb-header-tab", (ev) => go(ev.detail && ev.detail.id));
+  document.addEventListener("nb-header-ready", () => phoneView());
 
-  // ── the header (DESIGN.md §X.2). TODO(app:header): drawn locally until the
-  // shared control exists. ──
-  const head = host.querySelector(".ag-head");
-  // tabs (14px) share a baseline with the title (16px): measure, then nudge
-  // the tab text down by the difference. Fonts load late, so measure again.
-  function alignTabs() {
-    const ttl = head.querySelector(".ag-ttl"), span = head.querySelector(".ag-tab span");
-    const nav = head.querySelector(".ag-tabs");
-    if (!ttl || !span || !ttl.offsetParent) return;
-    const base = (el) => {
-      const m = document.createElement("i");
-      m.style.cssText = "display:inline-block;width:0;height:0;vertical-align:baseline";
-      el.appendChild(m);
-      const y = m.getBoundingClientRect().top;
-      m.remove();
-      return y;
-    };
-    let n = 1;
-    nav.style.setProperty("--nudge", n + "px");
-    for (let k = 0; k < 4; k++) {
-      const d = base(ttl) - base(span);
-      if (Math.abs(d) < 0.25) break;
-      n = Math.max(0, n + 2 * d);
-      nav.style.setProperty("--nudge", n + "px");
-    }
+  // ⚙ Agent settings (ui.pop), ? About Agent (ui.drawer), Remember… and New
+  // item (ui.pop): each shows a part kept in .ag-holder while it's closed.
+  const holder = host.querySelector(".ag-holder");
+  let gearPop = null, helpDrawer = null, formPop = null;
+  function lend(el, open) {
+    holder.appendChild(el);
+    return open(el, () => holder.appendChild(el));
   }
-  // app:home draws ⌂ as a text glyph; the header uses the icon set's house
-  const homeA = head.querySelector(".ag-home");
-  if (homeA && !homeA.querySelector("svg")) homeA.innerHTML = '<svg aria-hidden="true"><use href="#agi-home"/></svg>';
-  // the tabs get their own row when they'd run into the right side (and on phones)
-  const pathEl = head.querySelector(".ag-path"), rightEl = head.querySelector(".ag-right");
-  function fitHeader() {
-    if (!head.offsetParent) return;
-    head.classList.remove("stack");
-    const last = head.querySelector(".ag-tab:last-child").getBoundingClientRect();
-    const need = window.innerWidth < 760 || last.right > rightEl.getBoundingClientRect().left;
-    head.classList.toggle("stack", need);
-    if (!need) alignTabs();
+  function closeFloat() {
+    if (gearPop) gearPop.close();
+    if (formPop) formPop.close();
   }
-  alignTabs();
-  fitHeader();
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { alignTabs(); fitHeader(); });
-  const headRO = new ResizeObserver(() => fitHeader());
-  headRO.observe(head);
-  // popovers: one open at a time; its button again, ✕, Escape or a click
-  // outside closes it (DESIGN.md §X.12)
-  const pops = [
-    { btn: head.querySelector(".ag-gear"), pop: head.querySelector(".ag-gearpop"), onOpen: () => refreshArchivist() },
-    { btn: head.querySelector(".ag-help"), pop: head.querySelector(".ag-helppop") },
-  ];
-  function placePop(p) {
-    const hb = head.getBoundingClientRect(), bb = p.btn.getBoundingClientRect();
-    p.pop.style.right = Math.max(8, Math.round(hb.right - bb.right)) + "px";
+  function openGear() {
+    if (gearPop) { gearPop.close(); return; }
+    const btn = host.querySelector(".nb-hdr-gear") || document.querySelector(".nb-hdr-gear");
+    gearPop = lend(host.querySelector(".ag-gearbody"), (el, back) => ui.pop(btn, { title: "Agent settings", body: el,
+      onClose: () => { gearPop = null; back(); } }));
+    refreshArchivist();
   }
-  function closePops(except) {
-    for (const p of pops) {
-      if (p === except || p.pop.hidden) continue;
-      p.pop.hidden = true;
-      p.btn.setAttribute("aria-expanded", "false");
-    }
+  host.addEventListener("nb-header-settings", openGear);
+  function openHelp() {
+    if (helpDrawer) return;
+    const btn = host.querySelector('.nb-hdr a[aria-label="Help"]');
+    helpDrawer = lend(host.querySelector(".ag-helpbody"), (el, back) => ui.drawer({ title: "About Agent", body: el, from: btn,
+      onClose: () => {
+        helpDrawer = null; back();
+        if (/(^#|&)help\b/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search + (curTab === "chat" ? "" : "#tab=" + curTab));
+      } }));
+    if (!/(^#|&)help\b/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search + "#help");
   }
-  for (const p of pops) {
-    p.btn.addEventListener("click", () => {
-      const open = p.pop.hidden;
-      closePops(p);
-      p.pop.hidden = !open;
-      p.btn.setAttribute("aria-expanded", open ? "true" : "false");
-      if (open) { placePop(p); p.onOpen && p.onOpen(); }
-    });
-    p.pop.querySelector(".ag-pop-x").addEventListener("click", () => { closePops(); p.btn.focus(); });
+  host.addEventListener("click", (ev) => {
+    const a = ev.target.closest && ev.target.closest('.nb-hdr a[aria-label="Help"]');
+    if (!a) return;
+    ev.preventDefault();
+    if (helpDrawer) helpDrawer.close(); else openHelp();
+  });
+  // the page action: New session on Chat, Remember… on Memory, New item on Plan
+  function openForm(form, title, done) {
+    if (formPop) { formPop.close(); return; }
+    const btn = host.querySelector(".nb-hdr-action") || document.querySelector(".nb-hdr-action");
+    formPop = lend(form, (el, back) => ui.pop(btn, { title, body: el, onClose: () => { formPop = null; back(); } }));
+    const first = form.querySelector("input, textarea");
+    if (first) first.focus();
+    if (done && !form.dataset.agDone) { form.dataset.agDone = "1"; form.addEventListener(done, () => { if (formPop) formPop.close(); }); }
   }
-  const onDocDown = (ev) => {
-    if (!ev.target.closest || ev.target.closest(".ag-pop, .ag-gear, .ag-help")) return;
-    closePops();
-  };
-  document.addEventListener("pointerdown", onDocDown);
-  host.querySelector(".ag-mindlink").addEventListener("click", () => { closePops(); showTab("mind"); });
-  // Show details (DESIGN.md §X.13): one switch for the app. Today it reveals
-  // the Mind tab's config keys (it replaces "Show config keys"; same saved
-  // setting), and marks the app .details for anything else that wants it.
-  const detailsSw = head.querySelector(".ag-details");
+  host.addEventListener("nb-header-action", () => {
+    if (curTab === "chat") { phoneChat = true; newSession(); phoneView(); }
+    else if (curTab === "memory") openForm(host.querySelector(".ag-remember"), "Remember", "ag-remembered");
+    else if (curTab === "plan") { const f = host.querySelector(".pl-add"); if (f) openForm(f, "New item", "pl-added"); }
+  });
+  host.querySelector(".ag-mindlink").addEventListener("click", () => { closeFloat(); go("mind"); });
+  // Show details (DESIGN.md §X.13): Newbound's one switch, in the header.
+  // In Mind it shows each setting's name in botd.properties.
   function setDetails(on) {
-    detailsSw.setAttribute("aria-checked", on ? "true" : "false");
     host.classList.toggle("details", on);
     host.querySelector('[data-pane="mind"] .mx')?.classList.toggle("showkeys", on);
   }
-  setDetails((() => { try { return localStorage.getItem("ag-mind-showkeys") === "1"; } catch (e) { return false; } })());
-  detailsSw.addEventListener("click", () => {
-    const on = detailsSw.getAttribute("aria-checked") !== "true";
-    setDetails(on);
-    try { localStorage.setItem("ag-mind-showkeys", on ? "1" : "0"); } catch (e) {}
-  });
+  setDetails(!!(ui.details && ui.details.on()));
+  document.addEventListener("nb-details", (ev) => setDetails(!!(ev.detail && ev.detail.on)));
 
   // ── the archivist strip ──────────────────────────────────────────────
   const archQ = host.querySelector(".ag-arch-q");
+  const archNote = host.querySelector(".ag-arch-note");
   async function refreshArchivist() {
     const r = await invoke("agent", "archivist", "queue_status", {});
     if (r instanceof Error || r.envelope.status !== "ok") { archQ.textContent = "Queue unavailable"; return; }
@@ -284,7 +305,7 @@ async function init(host) {
     btn.disabled = false;
     btn.textContent = "Sweep now";
     const env = r instanceof Error ? { status: "err", msg: r.message } : r.envelope;
-    note(host.querySelector(".ag-arch-note"), env.status === "ok"
+    note(archNote, env.status === "ok"
       ? `Swept ${env.swept ?? 0} · filed ${env.filed ?? 0} · skipped ${env.skipped ?? 0}`
       : `Sweep failed: ${env.msg ?? "?"}`, env.status !== "ok");
     await refreshArchivist();
@@ -337,10 +358,15 @@ async function init(host) {
     return w.length >= 24 ? w : cut;
   }
   let sessId = null;        // minted server-side on the first save
+  let alwaysOK = new Set(); // commands allowed for the rest of this chat (Don't ask again); new/open/fork clear it
   let customTitle = null;   // the user's rename, if any — always wins over sessTitle
   let storedTitle = null;   // the record's saved title (the agent's name for it, or an
                             // older fallback); kept so a save never changes a title
   let pendingGroup = "";    // a new session started with a group's +: its group, set after the first save
+  let forkOf = null;        // a fork's origin, saved with it: {id, title, time, named}
+  // where a page chat started (agent.pagechat, the header's drawer): {app, name, address, item, t}
+  let fromOf = null;
+  let forkWait = false;     // a turn is running: Fork from here waits for its reply
   // the chat title bar: [Group ▸] Title, then "today 14:02 · 6 turns"
   const cbar = host.querySelector(".ag-cbar");
   function dayWord(t) {
@@ -399,7 +425,7 @@ async function init(host) {
     try {
       if (!messages.length) return;
       localStorage.setItem(bkKey(uname), JSON.stringify({
-        sessId, customTitle, storedTitle, time: Date.now(),
+        sessId, customTitle, storedTitle, fork: forkOf, time: Date.now(),
         messages, transcript: transcript.filter((c) => c.kind !== "busy") }));
     } catch (e) {}
   }
@@ -507,6 +533,8 @@ async function init(host) {
       username: signedIn(me2) ? userName(me2) : (ownerName || userName(me2)),
       title: customTitle || storedTitle || sessTitle(messages),
       ...(customTitle ? { custom_title: customTitle } : {}),
+      ...(forkOf ? { fork: forkOf } : {}),
+      ...(fromOf ? { from: fromOf } : {}),
       time: Date.now(),
       messages, transcript: transcript.filter((c) => c.kind !== "busy") };
     const rec = { lib: "runtime", id: sessId, readers: [], writers: [], data };
@@ -570,6 +598,7 @@ async function init(host) {
     const r = await invokeP("agent", "chat", "session_open", { id });
     const rec = (r.status === "ok" && r.data && r.data.data) ? r.data.data : null;
     sessId = id;
+    alwaysOK = new Set();
     pendingGroup = "";
     // opening a session inside a folded group unfolds that group
     const inGroup = sessIndex.find((x) => x.id === id);
@@ -585,17 +614,34 @@ async function init(host) {
     if (lostReply) transcript.push({ kind: "note", text: "This reply wasn't saved.", time: Date.now() });
     customTitle = (rec && typeof rec.custom_title === "string" && rec.custom_title.trim()) ? rec.custom_title : null;
     storedTitle = (rec && typeof rec.title === "string" && rec.title.trim()) ? rec.title : null;
-    thread.replaceChildren();
-    for (const entry of transcript) thread.appendChild(cellEl(entry));
-    thread.scrollTop = thread.scrollHeight;
+    forkOf = (rec && rec.fork && typeof rec.fork === "object") ? rec.fork : null;
+    fromOf = (rec && rec.from && typeof rec.from === "object" && rec.from.app) ? rec.from : null;
+    drawThread();
     updateCbar();
     await renderSessions();
   }
+  // the thread from `transcript`: a fork's line on top, then the cells, then a hint
+  function drawThread(hint) {
+    thread.replaceChildren();
+    if (forkOf) thread.appendChild(forkLineEl());
+    if (fromOf) thread.appendChild(fromLineEl());
+    for (const entry of transcript) thread.appendChild(cellEl(entry));
+    if (hint) {
+      const h = document.createElement("div");
+      h.className = "ag-hint ag-forkhint";
+      h.textContent = hint;
+      thread.appendChild(h);
+    }
+    thread.scrollTop = thread.scrollHeight;
+  }
   function newSession(group) {
     sessId = null;
+    alwaysOK = new Set();
     customTitle = null;
     storedTitle = null;
     pendingGroup = typeof group === "string" ? group : "";
+    forkOf = null;
+    fromOf = null;
     clearSaveBanner(false);   // the banner belonged to the previous chat; its backup, if any, stays
     resetPad();
     messages = [];
@@ -614,6 +660,131 @@ async function init(host) {
     updateCbar();
     renderSessions();
     input.focus();
+  }
+  // ── Fork from here: a new session with this one's history up to a message,
+  // in the same group; this one stays exactly as it is. On a reply: everything
+  // up to and including it. On your own message: everything before it, and the
+  // message back in the box to change and send. The model gets the cut copy of
+  // `messages` on its next turn, so the fork really goes on from that point.
+  // What the agent did after it (files, commands) and what memory took from
+  // later turns isn't undone: a fork copies the conversation, not the world.
+  const FORK_TIP_REPLY = "New session with everything up to this reply. This one stays as it is.";
+  const FORK_TIP_MINE = "New session with everything before this message, and this message in the box to change. This one stays as it is.";
+  const FORK_TIP_WAIT = "Wait for the reply first";
+  const FORK_HINT_REPLY = "Type your next message. The agent names this session after its first reply.";
+  const FORK_HINT_MINE = "Change the message in the box and send it. The agent answers from the point you forked.";
+  // where user turn k (1 = the first) starts in msgs: its [CONTEXT] row when it
+  // has one, else its message. A turn's message is found by its text (the cell
+  // keeps the exact text sent); records where that fails fall back to counting.
+  const isTurnRow = (m) => m && m.role === "user" && !/^\[(CONTEXT|SNAPSHOT IMAGES)/.test(String(m.content ?? ""));
+  function turnStart(msgs, cells, k) {
+    const users = cells.filter((c) => c.kind === "user");
+    if (k > users.length) return msgs.length;
+    let j = -1;
+    for (let n = 0; n < k; n++) {
+      let f = -1;
+      for (let x = j + 1; x < msgs.length && f < 0; x++) if (msgs[x].role === "user" && msgs[x].content === users[n].text) f = x;
+      for (let x = j + 1; x < msgs.length && f < 0; x++) if (isTurnRow(msgs[x])) f = x;
+      if (f < 0) return msgs.length;
+      j = f;
+    }
+    const prev = msgs[j - 1];
+    return (prev && prev.role === "user" && /^\[CONTEXT\]/.test(String(prev.content ?? ""))) ? j - 1 : j;
+  }
+  function forkLineEl() {
+    const line = document.createElement("div");
+    line.className = "ag-forkline";
+    const s = document.createElement("span");
+    const b = document.createElement("b");
+    b.textContent = forkOf.title || "a session";
+    s.append("Forked from ", b);
+    if (forkOf.time) s.append(" at " + msgTime(forkOf.time));
+    line.appendChild(s);
+    const id = forkOf.id;
+    if (id) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "ag-forkback";
+      btn.textContent = "Open the original";
+      btn.addEventListener("click", () => {
+        if (!sessIndex.some((x) => x.id === id)) {
+          const gone = document.createElement("span");
+          gone.className = "ag-forkgone";
+          gone.textContent = "The original was deleted.";
+          btn.replaceWith(gone);
+          return;
+        }
+        openSession(id);
+      });
+      line.appendChild(btn);
+    }
+    return line;
+  }
+  // a page chat's first line: the page it started on, and the way back there
+  function fromLineEl() {
+    const line = document.createElement("div");
+    line.className = "ag-forkline ag-fromline";
+    const s = document.createElement("span");
+    const b = document.createElement("b");
+    b.textContent = [fromOf.name || fromOf.app, fromOf.item].filter(Boolean).join(" ▸ ");
+    s.append("Started in ", b);
+    if (fromOf.t) s.append(" at " + msgTime(fromOf.t));
+    line.appendChild(s);
+    if (/^[A-Za-z0-9_.-]+$/.test(String(fromOf.app))) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "ag-forkback";
+      btn.textContent = "Back there";
+      btn.addEventListener("click", () => ui.go(fromOf.app + (fromOf.address ? "#" + fromOf.address : "")));
+      line.appendChild(btn);
+    }
+    return line;
+  }
+  async function forkAt(entry) {
+    if (forkWait || transcript.indexOf(entry) < 0) return;
+    await saveChain;                                   // the original's last save, and its id
+    const i = transcript.indexOf(entry);
+    if (i < 0 || forkWait) return;                     // another session opened meanwhile
+    const mine = entry.kind === "user";
+    const n = transcript.slice(0, i + 1).filter((c) => c.kind === "user").length;
+    const cut = turnStart(messages, transcript, mine ? n : n + 1);
+    const ix = sessId ? sessIndex.find((x) => x.id === sessId) : null;
+    const from = { id: sessId, title: cbar.querySelector(".ag-ctitle").textContent,
+      time: entry.time || Date.now(), named: false };
+    const group = sessId ? ((ix && ix.group) || "") : pendingGroup;
+    const copy = (v) => JSON.parse(JSON.stringify(v));
+    const keep = copy(messages.slice(0, cut));
+    const cells = copy(transcript.slice(0, mine ? i : i + 1)).filter((c) => c.kind !== "busy");
+    // the fork is now the open session; the original's record isn't touched
+    sessId = null;
+    alwaysOK = new Set();
+    customTitle = null;
+    storedTitle = "Fork of " + from.title;
+    pendingGroup = group;
+    forkOf = from;
+    fromOf = null;
+    clearSaveBanner(false);
+    resetPad();
+    messages = keep.length ? keep : [{ role: "system", content: "" }];
+    transcript = cells;
+    drawThread(mine ? FORK_HINT_MINE : FORK_HINT_REPLY);
+    if (mine) input.value = String(entry.typed ?? entry.text ?? "");
+    fitInput();
+    updateSend();
+    updateCbar();
+    input.focus();
+    // saved at once: it's in the list, in its group, before its first message
+    await persist();
+    const forkId = sessId;
+    ui.toast("Forked into a new session.", { action: "Undo", onAction: () => undoFork(forkId, from.id) });
+  }
+  // Undo: the fork goes, the original opens again
+  async function undoFork(forkId, origId) {
+    await saveChain;
+    if (forkId) await invokeP("agent", "chat", "session_index", { op: "delete", id: forkId, arg: "" });
+    if (!forkId || sessId === forkId) {
+      if (origId) await openSession(origId); else newSession();
+    } else await renderSessions();
   }
   // ── the session list (DESIGN.md §X.4): pinned first, then a date list —
   // today / yesterday / this week / older. Rows are 40px: title on the left,
@@ -1229,7 +1400,7 @@ async function init(host) {
   // query the list shows agent.chat.session_search's matches, each with the
   // matching words in a snippet line. Esc or an empty box restores the list.
   const sessQEl = host.querySelector(".ag-sess-q");
-  const searchBox = head.querySelector(".ag-search");
+  const searchBox = sessQEl.closest(".nb-pagefind") || sessQEl.parentElement;
   let sessQuery = "";
   let sessQTimer = null;
   let sessQSeq = 0;
@@ -1287,13 +1458,12 @@ async function init(host) {
     sessQTimer = setTimeout(renderSessions, sessQuery ? 250 : 0);
   }
   function openSearch() {
-    head.classList.add("searching");
     sessQEl.focus();
     sessQEl.select();
   }
   sessQEl.addEventListener("focus", () => {
     // the sessions live on the Chat tab: searching from another tab goes there
-    if (host.querySelector('[data-pane="chat"]').hidden) showTab("chat");
+    if (host.querySelector('[data-pane="chat"]').hidden) go("chat");
   });
   sessQEl.addEventListener("input", () => {
     searchBox.classList.toggle("has", !!sessQEl.value);
@@ -1309,24 +1479,6 @@ async function init(host) {
     }
     if (ev.key === "Enter") { ev.preventDefault(); clearTimeout(sessQTimer); renderSessions(); }
   });
-  sessQEl.addEventListener("blur", () => { if (!sessQEl.value) head.classList.remove("searching"); });
-  head.querySelector(".ag-searchbtn").addEventListener("click", openSearch);
-  // "/" opens the search from anywhere outside a text field; Escape closes a popover
-  const onKey = (ev) => {
-    if (ev.key === "Escape" && pops.some((p) => !p.pop.hidden)) {
-      const open = pops.find((p) => !p.pop.hidden);
-      closePops();
-      open.btn.focus();
-      return;
-    }
-    if (ev.key !== "/" || ev.ctrlKey || ev.metaKey || ev.altKey) return;
-    const t = ev.target;
-    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
-    if (!host.isConnected || !host.offsetParent) return;
-    ev.preventDefault();
-    openSearch();
-  };
-  document.addEventListener("keydown", onKey);
   // one clipboard write for every copy affordance: navigator.clipboard only
   // exists on https/localhost, so on any throw fall back to the hidden
   // textarea — covers plain http from another machine on the LAN.
@@ -1397,7 +1549,18 @@ async function init(host) {
           setTimeout(() => { cp.textContent = "Copy"; }, 1500);
         };
       }
-      for (const el of (entry.kind === "user" ? [cp, ts] : [ts, cp])) if (el) meta.appendChild(el);
+      let fk = null;
+      if (wantCopy && !entry.error) {
+        fk = document.createElement("button");
+        fk.type = "button";
+        fk.className = "ag-cell-fork";
+        fk.textContent = "Fork from here";
+        fk.dataset.tip = entry.kind === "user" ? FORK_TIP_MINE : FORK_TIP_REPLY;
+        fk.title = forkWait ? FORK_TIP_WAIT : fk.dataset.tip;
+        if (forkWait) fk.setAttribute("aria-disabled", "true");
+        fk.addEventListener("click", () => { if (fk.getAttribute("aria-disabled") !== "true") forkAt(entry); });
+      }
+      for (const el of (entry.kind === "user" ? [fk, cp, ts] : [ts, cp, fk])) if (el) meta.appendChild(el);
       metaEl = meta;
     }
     // per-code-block copy: each fenced block in a user/agent cell gets its
@@ -1695,11 +1858,11 @@ async function init(host) {
         sessId = bk.sessId || null;
         customTitle = bk.customTitle || null;
         storedTitle = bk.storedTitle || null;
+        forkOf = (bk.fork && typeof bk.fork === "object") ? bk.fork : null;
         resetPad();
         messages = bk.messages;
         transcript = (Array.isArray(bk.transcript) ? bk.transcript : []).filter((c) => c.kind !== "busy");
-        thread.replaceChildren();
-        for (const entry of transcript) thread.appendChild(cellEl(entry));
+        drawThread();
         transientNote("Restored a chat that hadn't been saved.");
         updateCbar();
         restored = true;
@@ -1712,7 +1875,34 @@ async function init(host) {
     if (!restored) { ix.length ? await openSession(ix[0].id) : await renderSessions(); } }
 
   // new session — the current one stays in the sidebar; nothing is lost.
-  host.querySelector(".ag-newsession").addEventListener("click", () => newSession());
+  // ── phones (DESIGN.md §X.4): under 760 px the session list is the first
+  // page; a session opens full screen with "Agent ▸ its title" as the way back
+  // (‹ on a phone). The tabs and New session wait on the list page. ──
+  function phoneView() {
+    const pane = host.querySelector('[data-pane="chat"]');
+    const on = !!(ui.phone && ui.phone.matches);
+    const inChat = on && phoneChat && curTab === "chat";
+    pane.classList.toggle("ph-list", on && !phoneChat);
+    pane.classList.toggle("ph-chat", on && phoneChat);
+    const h = hdr();
+    if (!h) return;
+    const title = (host.querySelector(".ag-ctitle") || {}).textContent || "";
+    h.setPath(inChat ? [{ label: title }] : []);
+    h.setAction(inChat ? null : (ACTIONS[curTab] || null));
+  }
+  if (ui.phone) ui.phone.addEventListener("change", phoneView);
+  host.addEventListener("nb-header-title", () => { if (phoneChat) { phoneChat = false; phoneView(); } });
+  const openRow = (ev) => {
+    if (!ev.target.closest(".ag-srow") || ev.target.closest(".more, input")) return;
+    if (ev.type === "keydown" && ev.key !== "Enter" && ev.key !== " ") return;
+    if (!phoneChat) { phoneChat = true; phoneView(); }
+  };
+  host.querySelector(".ag-sess-list").addEventListener("click", openRow);
+  host.querySelector(".ag-sess-list").addEventListener("keydown", openRow);
+  host.querySelector(".ag-sess-list").addEventListener("click", (ev) => {
+    if (ev.target.closest(".gplus") && !phoneChat) { phoneChat = true; phoneView(); }
+  });
+  new MutationObserver(() => phoneView()).observe(host.querySelector(".ag-ctitle"), { childList: true, characterData: true, subtree: true });
 
   // ── sessions ↔ chat divider: drag to resize, dblclick resets, width persists ──
   const sessAside = host.querySelector(".ag-sessions");
@@ -1831,8 +2021,17 @@ async function init(host) {
       const okBtn = confirmEl.querySelector(".ag-confirm-ok");
       input.hidden = lite;
       input.value = "";
-      const finish = (v) => { confirmEl.hidden = true; done(v); };
-      okBtn.hidden = !lite;
+      // a ticked box lets this command run without asking for the rest of this chat;
+      // the scratchpad's own ask (msg) has no box
+      const always = confirmEl.querySelector(".ag-confirm-always");
+      const tick = confirmEl.querySelector(".ag-confirm-tick");
+      always.hidden = !!msg;
+      tick.checked = false;
+      const finish = (v) => { confirmEl.hidden = true; done(v && !msg && tick.checked ? "always" : v); };
+      // the button shows in both: off until the name is typed (so a ticked box can be followed by a click)
+      okBtn.hidden = false;
+      okBtn.disabled = !lite;
+      input.oninput = () => { if (!lite) okBtn.disabled = input.value.trim() !== cmdName; };
       okBtn.onclick = () => finish(true);
       input.onkeydown = (ev) => {
         if (ev.key === "Enter") finish(input.value.trim() === cmdName);
@@ -1996,13 +2195,14 @@ async function init(host) {
     const callText = `${target.lib}.${target.ctl}.${target.cmd}`;
     const catalog = await ensureCatalog();
     const entry = catalog.find((t) => t.name === name);
-    if (agent.gateFor(name, entry) !== "auto") {
+    if (agent.gateFor(name, entry) !== "auto" && !alwaysOK.has(target.cmd)) {
       const confirmed = await askConfirm(target.cmd, askConfirmed.has(target.cmd));
       if (!confirmed) {
         toolCell(callText, args, { error: true, output: "denied by the user" });
         return "DENIED: the user declined this action. Continue without it.";
       }
       askConfirmed.add(target.cmd);
+      if (confirmed === "always") alwaysOK.add(target.cmd);
     }
     const result = await invoke(target.lib, target.ctl, target.cmd, args);
     if (result instanceof Error) {
@@ -2077,6 +2277,13 @@ async function init(host) {
   let turnBusy = false;
   function updateSend() {
     sendBtn.disabled = turnBusy || (!input.value.trim() && !attachments.length);
+    if (forkWait !== turnBusy) {
+      forkWait = turnBusy;
+      for (const fk of thread.querySelectorAll(".ag-cell-fork")) {
+        if (forkWait) fk.setAttribute("aria-disabled", "true"); else fk.removeAttribute("aria-disabled");
+        fk.title = forkWait ? FORK_TIP_WAIT : fk.dataset.tip;
+      }
+    }
   }
   // the box grows with its text (up to 40% of the window); a height set with
   // the drag divider above it is its floor
@@ -2190,7 +2397,9 @@ async function init(host) {
       pushCell({ kind: "agent", text });
       noteReply(sigP, true);
       // the first good reply: the agent names the session (never awaited)
-      if (!customTitle && !storedTitle && transcript.filter((c) => c.kind === "user").length === 1) {
+      const forkFirst = !!(forkOf && !forkOf.named && !customTitle);
+      if (forkFirst || (!customTitle && !storedTitle && transcript.filter((c) => c.kind === "user").length === 1)) {
+        if (forkFirst) forkOf.named = true;
         nameSession(typed || message, text);
       }
       if (Date.now() - turnStart >= 30000) nbAlert("agent.reply", "Agent replied", text);
@@ -2518,23 +2727,25 @@ async function init(host) {
     }
   }
 
-  host.querySelector(".ag-remember").addEventListener("submit", async (ev) => {
+  const remForm = host.querySelector(".ag-remember");
+  remForm.addEventListener("submit", async (ev) => {
     ev.preventDefault();
     if (!openDomainName) { note(memCap, "open a domain first", true); return; }
-    const g = (c) => host.querySelector(c).value.trim();
+    const g = (c) => remForm.querySelector(c).value.trim();
     const entry = { claim: g(".ag-rem-claim") };
     if (g(".ag-rem-detail")) entry.detail = g(".ag-rem-detail");
     if (g(".ag-rem-tags")) entry.tags = g(".ag-rem-tags");
-    entry.confidence = host.querySelector(".ag-rem-conf").value;
+    entry.confidence = remForm.querySelector(".ag-rem-conf").value;
     const user = await userP();
     const r = await invokeP("agent", "archivist", "remember", {
       lib: openDomainLib, domain: openDomainName, entry,
       author: user?.displayname || user?.id || "owner",
     });
     if (r.status !== "ok") { note(memCap, `remember failed: ${r.msg}`, true); return; }
-    host.querySelector(".ag-rem-claim").value = "";
-    host.querySelector(".ag-rem-detail").value = "";
-    host.querySelector(".ag-rem-tags").value = "";
+    remForm.querySelector(".ag-rem-claim").value = "";
+    remForm.querySelector(".ag-rem-detail").value = "";
+    remForm.querySelector(".ag-rem-tags").value = "";
+    remForm.dispatchEvent(new Event("ag-remembered"));
     await openDomain(openDomainLib, openDomainName);
     await loadDomains();
   });
@@ -3575,13 +3786,25 @@ async function init(host) {
     setTimeout(() => { if (el.textContent === text) el.textContent = ""; }, 6000);
   }
 
+  ui.route((a) => {
+    showTab(a.tab || "chat");
+    if (a.help) openHelp(); else if (helpDrawer) helpDrawer.close();
+    if (a.settings && !gearPop) openGear();
+    if (a.q != null && a.q !== sessQEl.value) { sessQEl.value = a.q; sessQEl.dispatchEvent(new Event("input")); }
+    // #session=<id>: open that session (Open in Agent, from a page chat), then
+    // drop it from the address, so the list decides again after a reload
+    if (a.session) {
+      const id = String(a.session);
+      if (id !== sessId) openSession(id);
+      if (ui.phone && ui.phone.matches && !phoneChat) { phoneChat = true; phoneView(); }
+      const h = location.hash.replace(/(^#|&)session=[^&]*/, "$1").replace(/^#&/, "#").replace(/&$/, "");
+      history.replaceState(history.state, "", location.pathname + location.search + (h === "#" ? "" : h));
+    }
+  });
   return { dispose() {
-    headRO.disconnect();
     document.removeEventListener("pointerdown", onListDocDown);
     window.removeEventListener("pagehide", onPageHide);
     window.removeEventListener("resize", onWinResize);
-    document.removeEventListener("pointerdown", onDocDown);
-    document.removeEventListener("keydown", onKey);
   } };
 }
 

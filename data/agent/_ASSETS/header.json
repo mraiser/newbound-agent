@@ -1,0 +1,1 @@
+{"addons":[{"id":"agent.chat","label":"Agent","title":"Agent","icon":"header-agent.svg","control":"agent:pagechat","needs":["admin"],"askFromHelp":true,"askLabel":"Ask the agent"}]}
